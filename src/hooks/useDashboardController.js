@@ -4,10 +4,8 @@ import {
   countBorrowedCards,
   createRequestNameOverlayMap,
 } from "../shared/mccbViewUtils";
+import { CORE_API_URL, VERSION_URL } from "./mccbData/constants";
 
-const API_URL = "/api/mccb";
-const CORE_API_URL = `${API_URL}?core=1`;
-const VERSION_URL = `${API_URL}/version`;
 const ACTIVITY_LOG_LIMIT = 20;
 const STORAGE_KEYS = {
   DARK_MODE: "dashboard_is_dark_mode",

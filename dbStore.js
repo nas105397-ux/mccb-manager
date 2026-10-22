@@ -86,6 +86,22 @@ const createBackupFileName = () => {
   ].join("_") + ".sqlite";
 };
 
+export const BACKUP_FILE_PATTERN = /^mccb_data_\d{8}_\d{6}\.sqlite$/;
+
+// バックアップフォルダ内の DB バックアップを新しい順に返す。
+export function listBackupFiles(backupDir) {
+  if (!fs.existsSync(backupDir)) return [];
+
+  return fs
+    .readdirSync(backupDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && BACKUP_FILE_PATTERN.test(entry.name))
+    .map((entry) => {
+      const stat = fs.statSync(`${backupDir}/${entry.name}`);
+      return { fileName: entry.name, size: stat.size, createdAt: stat.mtimeMs };
+    })
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
 export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
   // DB接続とスキーマ初期化をここで完結させ、API層には操作関数だけを公開する。
   const db = new DatabaseSync(dbPath);
@@ -212,34 +228,14 @@ export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
     const backupPath = `${backupDir}/${fileName}`;
     fs.copyFileSync(dbPath, backupPath);
 
-    const backupFiles = fs
-      .readdirSync(backupDir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && /^mccb_data_\d{8}_\d{6}\.sqlite$/.test(entry.name))
-      .map((entry) => {
-        const filePath = `${backupDir}/${entry.name}`;
-        const stat = fs.statSync(filePath);
-        return {
-          fileName: entry.name,
-          path: filePath,
-          size: stat.size,
-          createdAt: stat.mtimeMs,
-        };
-      })
-      .sort((a, b) => b.createdAt - a.createdAt);
-
-    for (const oldFile of backupFiles.slice(Math.max(1, maxFiles))) {
-      fs.unlinkSync(oldFile.path);
+    for (const oldFile of listBackupFiles(backupDir).slice(Math.max(1, maxFiles))) {
+      fs.unlinkSync(`${backupDir}/${oldFile.fileName}`);
     }
-
-    const keptFiles = backupFiles
-      .filter((file) => fs.existsSync(file.path))
-      .map(({ fileName, size, createdAt }) => ({ fileName, size, createdAt }));
 
     return {
       fileName,
       path: backupPath,
       size: fs.statSync(backupPath).size,
-      keptFiles,
     };
   };
 

@@ -5,7 +5,7 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 import { fileURLToPath } from "url";
-import { createMccbStore } from "./dbStore.js";
+import { BACKUP_FILE_PATTERN, createMccbStore, listBackupFiles } from "./dbStore.js";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_CHILD_CARD_COUNT,
@@ -42,7 +42,6 @@ const app = express();
 // 静的配信、SQLite 永続化、API ルート、依頼発行時の子札予約をまとめる。
 // --- ミドルウェア設定 ---
 app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 // ESモジュール環境用の __dirname 互換定義
 const __filename = fileURLToPath(import.meta.url);
@@ -157,6 +156,16 @@ function createUpdatedLogs(type, message, currentLogs, maxSize) {
   return [newLog, ...normalizeLogs(currentLogs)].slice(0, maxSize);
 }
 
+// 現在のログと保持件数設定を読み、新しいログを先頭に積んだ配列を返す。保存は呼び出し側で行う。
+function appendLog(type, message) {
+  return createUpdatedLogs(
+    type,
+    message,
+    store.readCollection("logs"),
+    store.readCollection("logSettings")?.maxSize || DEFAULT_MAX_SIZE,
+  );
+}
+
 /** 依頼で確保した子札 1 枚を解放する */
 // 現場で別作業者が手動貸出した札を奪わないよう、使用者名が一致する札だけを戻す。
 function releaseReservedCard(mccbList, reserveInfo, workerName) {
@@ -186,25 +195,6 @@ function createIssueRequestFromDraft(draftRequest) {
     ...draftRequest,
     id: `REQ-${Date.now()}`,
     timestamp: getTimestamp(),
-  };
-}
-
-function createPage(items, page = 1, pageSize = 50) {
-  // APIへ不正なページ値が来ても、有効範囲へ補正したページ情報を返す。
-  const normalizedItems = Array.isArray(items) ? items : [];
-  const safePageSize = Math.max(1, Number(pageSize) || 50);
-  const total = normalizedItems.length;
-  const totalPages = Math.max(1, Math.ceil(total / safePageSize));
-  const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);
-  const start = (safePage - 1) * safePageSize;
-
-  return {
-    items: normalizedItems.slice(start, start + safePageSize),
-    page: safePage,
-    pageSize: safePageSize,
-    total,
-    totalPages,
-    version: store.getVersion(),
   };
 }
 
@@ -312,23 +302,7 @@ walCheckpointTimer.unref?.();
 
 let httpServer = null;
 
-function listDatabaseBackups() {
-  if (!fs.existsSync(BACKUP_DIR)) return [];
-
-  return fs
-    .readdirSync(BACKUP_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && /^mccb_data_\d{8}_\d{6}\.sqlite$/.test(entry.name))
-    .map((entry) => {
-      const filePath = path.join(BACKUP_DIR, entry.name);
-      const stat = fs.statSync(filePath);
-      return {
-        fileName: entry.name,
-        size: stat.size,
-        createdAt: stat.mtimeMs,
-      };
-    })
-    .sort((a, b) => b.createdAt - a.createdAt);
-}
+const listDatabaseBackups = () => listBackupFiles(BACKUP_DIR);
 
 function resolveBackupPath(fileName) {
   const requestedFileName = String(fileName || "");
@@ -336,7 +310,7 @@ function resolveBackupPath(fileName) {
   // 復旧 API はファイル名だけを受け付け、ディレクトリ traversal を防ぐ。
   if (
     safeFileName !== requestedFileName ||
-    !/^mccb_data_\d{8}_\d{6}\.sqlite$/.test(safeFileName)
+    !BACKUP_FILE_PATTERN.test(safeFileName)
   ) {
     throw new Error("復旧対象のバックアップファイル名が不正です。");
   }
@@ -354,11 +328,9 @@ function createDatabaseBackup(reason = "手動") {
     backupDir: BACKUP_DIR,
     maxFiles: BACKUP_MAX_FILES,
   });
-  const logs = createUpdatedLogs(
+  const logs = appendLog(
     LOG_TYPES.SYSTEM,
     `${reason}DBバックアップを作成しました: ${backup.fileName}`,
-    store.readCollection("logs"),
-    store.readCollection("logSettings")?.maxSize || DEFAULT_MAX_SIZE,
   );
   store.writeCollection("logs", logs);
 
@@ -525,8 +497,8 @@ app.get("/api/mccb/version", (req, res) => {
 app.get("/api/logs", (req, res) => {
   try {
     res.json(
-      createPage(
-        normalizeLogs(store.readCollection("logs")),
+      store.readCollectionPage(
+        "logs",
         Number(req.query.page || 1),
         Number(req.query.pageSize || 50),
       ),
@@ -620,11 +592,9 @@ app.post("/api/admin/mccb-import", (req, res) => {
       ? current.deviceGroups.map((group) => ({ ...group, mccbIds: [] }))
       : [];
     const saved = store.saveAll({ ...current, mccbList, deviceGroups });
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.MASTER_CREATE,
       `CSVから ${mccbList.length} 件の設備データが一括上書きインポートされ、設備グループの紐づけが初期化されました。`,
-      store.readCollection("logs"),
-      store.readCollection("logSettings")?.maxSize || DEFAULT_MAX_SIZE,
     );
     store.writeCollection("logs", logs);
 
@@ -678,12 +648,9 @@ app.patch("/api/mccb/:id", (req, res) => {
     let logs = store.readCollection("logs");
 
     if (changeLog) {
-      const logSettings = store.readCollection("logSettings");
-      logs = createUpdatedLogs(
+      logs = appendLog(
         changeLog.type,
         changeLog.message,
-        logs,
-        logSettings?.maxSize || DEFAULT_MAX_SIZE,
       );
       store.writeCollection("logs", logs);
     }
@@ -734,12 +701,9 @@ app.patch("/api/mccb/:id/power", (req, res) => {
     const changeLog = createMccbChangeLog(result.before, result.after);
     let logs = store.readCollection("logs");
     if (changeLog) {
-      const logSettings = store.readCollection("logSettings");
-      logs = createUpdatedLogs(
+      logs = appendLog(
         changeLog.type,
         changeLog.message,
-        logs,
-        logSettings?.maxSize || DEFAULT_MAX_SIZE,
       );
       store.writeCollection("logs", logs);
     }
@@ -765,11 +729,9 @@ app.post("/api/mccbs", requireAdmin, (req, res) => {
     }
 
     const result = store.createMccb(mccb);
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.MASTER_CREATE,
       `設備「${mccb.name}」が登録されました。`,
-      store.readCollection("logs"),
-      store.readCollection("logSettings")?.maxSize || DEFAULT_MAX_SIZE,
     );
     store.writeCollection("logs", logs);
 
@@ -793,11 +755,9 @@ app.delete("/api/mccbs/:id", requireAdmin, (req, res) => {
       return res.status(404).json({ error: "削除対象の設備が見つかりません。" });
     }
 
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.MASTER_DELETE,
       `設備「${result.deleted.name}」が削除されました。`,
-      store.readCollection("logs"),
-      store.readCollection("logSettings")?.maxSize || DEFAULT_MAX_SIZE,
     );
     store.writeCollection("logs", logs);
 
@@ -882,11 +842,9 @@ app.patch("/api/admin/category-colors", (req, res) => {
     const normalizedCategoryColors = normalizeCategoryColors(categories, categoryColors);
     store.writeCollection("categoryColors", normalizedCategoryColors);
 
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.MASTER_UPDATE,
       "区分マスターの表示色を更新しました。",
-      store.readCollection("logs"),
-      store.readCollection("logSettings")?.maxSize || DEFAULT_MAX_SIZE,
     );
     store.writeCollection("logs", logs);
 
@@ -915,11 +873,9 @@ app.patch("/api/admin/device-groups", (req, res) => {
     store.writeCollection("deviceGroups", deviceGroups);
     let logs = null;
     if (req.body?.logMessage) {
-      logs = createUpdatedLogs(
+      logs = appendLog(
         req.body.logType || LOG_TYPES.MASTER_UPDATE,
         req.body.logMessage,
-        store.readCollection("logs"),
-        store.readCollection("logSettings")?.maxSize || DEFAULT_MAX_SIZE,
       );
       store.writeCollection("logs", logs);
     }
@@ -978,8 +934,6 @@ app.patch("/api/admin/request-history", (req, res) => {
     const action = req.body?.action;
     const currentHistory = store.readCollection("requestHistory");
     const currentSettings = store.readCollection("historySettings");
-    const currentLogs = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
     let requestHistory = currentHistory;
     let historySettings = currentSettings;
 
@@ -996,13 +950,11 @@ app.patch("/api/admin/request-history", (req, res) => {
       return res.status(400).json({ error: "依頼履歴管理操作が不正です。" });
     }
 
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.SYSTEM,
       action === "clear"
         ? "停電作業の依頼履歴がすべてクリアされました。"
         : `最大依頼履歴数が ${historySettings.maxSize} 件に変更されました。`,
-      currentLogs,
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
 
     store.writeCollections({ requestHistory, historySettings, logs });
@@ -1052,12 +1004,9 @@ app.patch("/api/admin/kiosk-sleep", (req, res) => {
       updatedAt: Date.now(),
     };
 
-    const logSettings = store.readCollection("logSettings");
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.SYSTEM,
       `キオスク画面スリープ設定が変更されました。(${describeKioskSleepPolicy(kioskSleepSettings)})`,
-      store.readCollection("logs"),
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
 
     store.writeCollections({ kioskSleepSettings, logs });
@@ -1118,9 +1067,6 @@ app.post("/api/requests", (req, res) => {
     if (!newRequest || !Array.isArray(newRequest.targetMccbIds)) {
       return res.status(400).json({ error: "依頼データが不正です。" });
     }
-
-    const logsBefore = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
     const {
       currentRequests,
       beforeMccbList,
@@ -1130,11 +1076,9 @@ app.post("/api/requests", (req, res) => {
 
     // 依頼本体と、実際に子札状態が変わった MCCB だけを保存して応答 payload を小さくする。
     const requests = [finalRequest, ...currentRequests];
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.OPERATION,
       `👷 ${newRequest.workerName}氏の停電依頼を発行し\n子札を貸出予約しました。`,
-      logsBefore,
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
     const changedMccbs = preservePowerStateForRequestChanges(
       beforeMccbList,
@@ -1173,8 +1117,6 @@ app.post("/api/draft-requests", (req, res) => {
     }
 
     const currentDrafts = store.readCollection("draftRequests") || [];
-    const logsBefore = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
     const finalDraft = {
       ...draftRequest,
       id: `DRAFT-${Date.now()}`,
@@ -1183,11 +1125,9 @@ app.post("/api/draft-requests", (req, res) => {
       reservedCards: undefined,
     };
     const draftRequests = [finalDraft, ...currentDrafts];
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.OPERATION,
       `👷 ${finalDraft.workerName || "作業者"}氏の停電依頼を仮発行しました。`,
-      logsBefore,
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
 
     store.writeCollections({ draftRequests, logs });
@@ -1216,8 +1156,6 @@ app.post("/api/draft-requests/:id/issue", (req, res) => {
     }
 
     const newRequest = createIssueRequestFromDraft(draftToIssue);
-    const logsBefore = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
     const {
       currentRequests,
       beforeMccbList,
@@ -1227,11 +1165,9 @@ app.post("/api/draft-requests/:id/issue", (req, res) => {
 
     const requests = [finalRequest, ...currentRequests];
     const draftRequests = currentDrafts.filter((request) => request.id !== req.params.id);
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.OPERATION,
       `👷 ${newRequest.workerName || "作業者"}氏の仮発行依頼を本発行し\n子札を貸出予約しました。`,
-      logsBefore,
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
     const changedMccbs = preservePowerStateForRequestChanges(
       beforeMccbList,
@@ -1272,9 +1208,6 @@ app.patch("/api/draft-requests/:id", (req, res) => {
     if (!Array.isArray(targetMccbIds) || targetMccbIds.length === 0) {
       return res.status(400).json({ error: "停電対象設備を1件以上選択してください。" });
     }
-
-    const logsBefore = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
     const updatedDraft = {
       ...currentDrafts[draftIndex],
       workerName,
@@ -1285,11 +1218,9 @@ app.patch("/api/draft-requests/:id", (req, res) => {
 
     const draftRequests = [...currentDrafts];
     draftRequests[draftIndex] = updatedDraft;
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.OPERATION,
       `📝 ${updatedDraft.workerName || "作業者"}氏の仮発行依頼を編集しました。`,
-      logsBefore,
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
 
     store.writeCollections({ draftRequests, logs });
@@ -1316,15 +1247,10 @@ app.delete("/api/draft-requests/:id", (req, res) => {
     if (!draftToDelete) {
       return res.status(404).json({ error: "対象の仮発行依頼が見つかりません。" });
     }
-
-    const logsBefore = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
     const draftRequests = currentDrafts.filter((request) => request.id !== req.params.id);
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.OPERATION,
       `👷 ${draftToDelete.workerName || "作業者"}氏の仮発行依頼を削除しました。`,
-      logsBefore,
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
 
     store.writeCollections({ draftRequests, logs });
@@ -1379,13 +1305,9 @@ app.patch("/api/requests/:id", (req, res) => {
     const requests = currentRequests.map((request) =>
       request.id === targetRequest.id ? updatedRequest : request,
     );
-    const logsBefore = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.OPERATION,
       `📝 ${workerName}氏の停電依頼を編集しました。`,
-      logsBefore,
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
     const changedMccbs = preservePowerStateForRequestChanges(
       beforeMccbList,
@@ -1446,17 +1368,12 @@ app.patch("/api/requests/:id/targets", (req, res) => {
     if (!addition) {
       return res.status(400).json({ error: "追加可能な設備が選択されていません。" });
     }
-
-    const logsBefore = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
     const requests = currentRequests.map((request) =>
       request.id === targetRequest.id ? addition.updatedRequest : request,
     );
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.OPERATION,
       `👷 ${targetRequest.workerName || "作業者"}氏の停電依頼に ${addition.additionalTargetIds.length} 件の設備を追加し\n子札を貸出予約しました。`,
-      logsBefore,
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
     const changedMccbs = preservePowerStateForRequestChanges(
       addition.beforeMccbList,
@@ -1562,13 +1479,9 @@ app.patch("/api/requests/:id/targets/return", (req, res) => {
       .readMccbsByIds(returnTargetIds)
       .map((mccb) => mccb.name)
       .filter(Boolean);
-    const logsBefore = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.OPERATION,
       `👷 ${targetRequest.workerName || "作業者"}氏の停電依頼から ${returnTargetIds.length} 件の設備を返却し\n子札を解放しました。\n対象: ${returnedMccbNames.join("、") || "名称不明"}`,
-      logsBefore,
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
     const changedMccbs = preservePowerStateForRequestChanges(
       beforeMccbList,
@@ -1655,21 +1568,16 @@ app.patch("/api/requests/:id/targets/:targetId/card", (req, res) => {
     if (blockedByOtherWorker) {
       return res.status(409).json({ error: "別作業者が使用中の子札は操作できません。" });
     }
-
-    const logsBefore = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
     const changedMccbs = preservePowerStateForRequestChanges(
       beforeMccbList,
       getChangedMccbs(beforeMccbList, currentMccbList),
     );
     const logs = operated
-      ? createUpdatedLogs(
+      ? appendLog(
           LOG_TYPES.CARD_LOAN,
           `👷 ${targetRequest.workerName || "作業者"}氏の停電依頼で ${reserveInfo.displayName} No.${reserveInfo.cardNo} を${action === "return" ? "一時返却" : "再貸出"}しました。`,
-          logsBefore,
-          logSettings?.maxSize || DEFAULT_MAX_SIZE,
         )
-      : logsBefore;
+      : store.readCollection("logs");
 
     store.transaction(() => {
       store.writeMccbs(changedMccbs);
@@ -1696,8 +1604,6 @@ app.delete("/api/requests/:id", (req, res) => {
     const currentRequests = store.readCollection("requests") || [];
     const currentHistory = store.readCollection("requestHistory") || [];
     const historySettings = store.readCollection("historySettings");
-    const logsBefore = store.readCollection("logs");
-    const logSettings = store.readCollection("logSettings");
     const reqToDelete = currentRequests.find((request) => request.id === req.params.id);
 
     if (!reqToDelete) {
@@ -1726,11 +1632,9 @@ app.delete("/api/requests/:id", (req, res) => {
     const requests = currentRequests.filter((request) => request.id !== req.params.id);
     const maxHistorySize = historySettings?.maxSize || DEFAULT_MAX_SIZE;
     const requestHistory = [completedRequest, ...currentHistory].slice(0, maxHistorySize);
-    const logs = createUpdatedLogs(
+    const logs = appendLog(
       LOG_TYPES.OPERATION,
       `👷 ${reqToDelete.workerName || "作業者"}氏の作業完了に伴い\n子札が返却されました。`,
-      logsBefore,
-      logSettings?.maxSize || DEFAULT_MAX_SIZE,
     );
     const changedMccbs = preservePowerStateForRequestChanges(
       beforeMccbList,
