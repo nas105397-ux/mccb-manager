@@ -1,6 +1,6 @@
 // MCCB ManagerのHTTPサーバー。SQLite永続化、依頼割当、SPA配信を担当する。
 import express from "express";
-import cors from "cors";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import os from "os";
@@ -18,7 +18,7 @@ import {
   DEFAULT_CATEGORY_COLOR_KEYS,
   normalizeCategoryColors,
 } from "./src/shared/categoryColorUtils.js";
-import { countBorrowedCards } from "./src/shared/mccbViewUtils.js";
+import { applyMccbChanges, countBorrowedCards } from "./src/shared/mccbViewUtils.js";
 import {
   DEFAULT_KIOSK_SLEEP_SETTINGS,
   describeKioskSleepPolicy,
@@ -41,7 +41,6 @@ const app = express();
 // MCCB Manager の本番サーバー入口。
 // 静的配信、SQLite 永続化、API ルート、依頼発行時の子札予約をまとめる。
 // --- ミドルウェア設定 ---
-app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
@@ -60,6 +59,8 @@ const AUTO_BACKUP_ON_START = process.env.MCCB_AUTO_BACKUP_ON_START !== "0";
 const AUTO_BACKUP_INTERVAL_MS = Number(
   process.env.MCCB_AUTO_BACKUP_INTERVAL_MS || 24 * 60 * 60 * 1000,
 );
+const ADMIN_PASSWORD = process.env.MCCB_ADMIN_PASSWORD || "admin";
+const ADMIN_COOKIE = "mccb_admin";
 const WAL_CHECKPOINT_INTERVAL_MS = Number(
   process.env.MCCB_WAL_CHECKPOINT_INTERVAL_MS || 10 * 60 * 1000,
 );
@@ -454,6 +455,42 @@ process.once("SIGTERM", () => shutdown("SIGTERM"));
 // 2. API エンドポイントの定義
 // ==========================================
 
+// shortcut: 管理者セッションはメモリだけで持つ。サーバー再起動で管理者は入り直しが必要。
+const adminSessions = new Set();
+
+const sha256 = (value) => crypto.createHash("sha256").update(String(value ?? "")).digest();
+const isAdminPassword = (input) => crypto.timingSafeEqual(sha256(input), sha256(ADMIN_PASSWORD));
+const readAdminToken = (req) =>
+  req.headers.cookie?.match(/(?:^|;\s*)mccb_admin=([^;]+)/)?.[1];
+
+// 管理系の書き込みは、パスワードで入った端末だけに許可する。
+// SameSite=Strict の cookie なので、他サイトのページから呼ばれても通らない。
+function requireAdmin(req, res, next) {
+  if (adminSessions.has(readAdminToken(req))) return next();
+  res.status(401).json({ error: "管理者ログインが必要です。管理者モードに入り直してください。" });
+}
+
+app.post("/api/admin/login", (req, res) => {
+  if (!isAdminPassword(req.body?.password)) {
+    return res.status(401).json({ error: "パスワードが正しくありません。" });
+  }
+  const token = crypto.randomUUID();
+  adminSessions.add(token);
+  res.cookie(ADMIN_COOKIE, token, { httpOnly: true, sameSite: "strict", path: "/api" });
+  res.json({ status: "success" });
+});
+
+app.post("/api/admin/logout", (req, res) => {
+  adminSessions.delete(readAdminToken(req));
+  res.clearCookie(ADMIN_COOKIE, { path: "/api" });
+  res.json({ status: "success" });
+});
+
+// 一覧・設定の読み取りは通常画面の初期表示でも使うため、書き込みだけを保護する。
+app.use("/api/admin", (req, res, next) =>
+  req.method === "GET" ? next() : requireAdmin(req, res, next),
+);
+
 /** 設備マスタ＆ステータスデータの取得 (GET) */
 // 初期表示・定期同期用の読取API。core指定時は大きな履歴データを省略する。
 app.get("/api/mccb", (req, res) => {
@@ -600,13 +637,31 @@ app.post("/api/admin/mccb-import", (req, res) => {
 // MCCBの通常更新と停送電専用更新を分け、頻出操作の送受信量を抑える。
 app.patch("/api/mccb/:id", (req, res) => {
   try {
-    const updatedMccb = req.body?.mccb;
-
-    if (!updatedMccb || updatedMccb.id !== req.params.id) {
-      return res.status(400).json({ error: "更新対象の設備IDが不正です。" });
+    const changes = req.body?.changes;
+    if (!changes || typeof changes !== "object") {
+      return res.status(400).json({ error: "設備の更新内容が不正です。" });
     }
 
-    const result = store.updateMccb(updatedMccb);
+    const current = store.readMccb(req.params.id);
+    if (!current) {
+      return res.status(404).json({ error: "更新対象の設備が見つかりません。" });
+    }
+
+    const cardChange = changes.childCard;
+    if (cardChange) {
+      const card = current.childCards.find((item) => item.id === cardChange.id);
+      if (!card) {
+        return res.status(400).json({ error: "操作対象の子札が見つかりません。" });
+      }
+      // 別端末で先に貸し出された札を、古い画面から上書きで奪わない。
+      if (cardChange.isBorrowed && card.isBorrowed && card.workerName !== cardChange.workerName) {
+        return res.status(409).json({
+          error: `子札 No.${card.id} は既に ${card.workerName || "別の作業者"} さんが使用中です。`,
+        });
+      }
+    }
+
+    const result = store.updateMccb(applyMccbChanges(current, changes));
     if (!result) {
       return res.status(404).json({ error: "更新対象の設備が見つかりません。" });
     }
@@ -694,7 +749,7 @@ app.patch("/api/mccb/:id/power", (req, res) => {
 });
 
 /** 設備マスタ1件の新規登録 */
-app.post("/api/mccbs", (req, res) => {
+app.post("/api/mccbs", requireAdmin, (req, res) => {
   try {
     const mccb = normalizeMccbForCreate(req.body?.mccb);
     if (!mccb.name) {
@@ -723,7 +778,7 @@ app.post("/api/mccbs", (req, res) => {
 });
 
 /** 設備マスタ1件の削除 */
-app.delete("/api/mccbs/:id", (req, res) => {
+app.delete("/api/mccbs/:id", requireAdmin, (req, res) => {
   try {
     const result = store.deleteMccb(req.params.id);
     if (!result) {

@@ -148,18 +148,31 @@ export function useAppController() {
     );
   }, []);
 
-  const handleToggleAdmin = useCallback(() => {
+  const handleToggleAdmin = useCallback(async () => {
     if (!isAdmin) {
       const password = window.prompt("管理者パスワードを入力してください：");
-      if (password === "admin") {
+      if (password === null) return;
+
+      // パスワードはサーバーで照合し、管理APIの書き込みに使う cookie を受け取る。
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      }).catch(() => null);
+      if (res?.ok) {
         setIsAdmin(true);
         navigate("/admin");
-      } else if (password !== null) {
-        alert("❌ パスワードが正しくありません。認証に失敗しました。");
+      } else {
+        alert(
+          res?.status === 401
+            ? "❌ パスワードが正しくありません。認証に失敗しました。"
+            : "❌ サーバーに接続できないため、管理者モードに入れません。",
+        );
       }
       return;
     }
 
+    fetch("/api/admin/logout", { method: "POST" }).catch(() => {});
     setIsAdmin(false);
     if (location.pathname === "/admin") {
       navigate("/");
@@ -270,11 +283,9 @@ export function useAppController() {
 
   const handleToggleFavorite = useCallback(
     (id, current) => {
-      const target = mccbList.find((m) => m.id === id);
-      if (!target) return;
-      updateMccb({ ...target, isFavorite: !current });
+      updateMccb(id, { isFavorite: !current });
     },
-    [mccbList, updateMccb],
+    [updateMccb],
   );
 
   const totalCount = mccbList.length;

@@ -11,9 +11,6 @@ const createMasterDraft = (mccb) => ({
   name: mccb.name,
 });
 
-const updateChildCard = (childCards, cardId, updater) =>
-  childCards.map((card) => (card.id === cardId ? updater(card) : card));
-
 export function useControlModalController({ mccb, onUpdate, onUpdatePower }) {
   const [masterDrafts, setMasterDrafts] = useState({});
   const [modalMessage, setModalMessage] = useState(null);
@@ -58,24 +55,12 @@ export function useControlModalController({ mccb, onUpdate, onUpdatePower }) {
   const handleTogglePower = useCallback(() => {
     if (isSendingBlocked) return;
 
-    const nextStatus = !mccb.isPowerOff;
-    if (onUpdatePower) {
-      onUpdatePower(mccb.id, nextStatus);
-      return;
-    }
-
-    onUpdate({ ...mccb, isPowerOff: nextStatus });
-  }, [isSendingBlocked, mccb, onUpdate, onUpdatePower]);
+    onUpdatePower(mccb.id, !mccb.isPowerOff);
+  }, [isSendingBlocked, mccb.id, mccb.isPowerOff, onUpdatePower]);
 
   const handleReturnCard = useCallback((cardId) => {
-    const updatedCards = updateChildCard(mccb.childCards, cardId, (card) => ({
-      ...card,
-      isBorrowed: false,
-      workerName: "",
-    }));
-
-    onUpdate({ ...mccb, childCards: updatedCards });
-  }, [mccb, onUpdate]);
+    onUpdate(mccb.id, { childCard: { id: cardId, isBorrowed: false } });
+  }, [mccb.id, onUpdate]);
 
   const handleBorrowCard = useCallback((cardId, workerName) => {
     const worker = workerName.trim();
@@ -84,14 +69,8 @@ export function useControlModalController({ mccb, onUpdate, onUpdatePower }) {
       return;
     }
 
-    const updatedCards = updateChildCard(mccb.childCards, cardId, (card) => ({
-      ...card,
-      isBorrowed: true,
-      workerName: worker,
-    }));
-
-    onUpdate({ ...mccb, childCards: updatedCards });
-  }, [mccb, onUpdate]);
+    onUpdate(mccb.id, { childCard: { id: cardId, isBorrowed: true, workerName: worker } });
+  }, [mccb.id, onUpdate]);
 
   const handleSaveMaster = useCallback(() => {
     const trimmedName = name.trim();
@@ -100,9 +79,9 @@ export function useControlModalController({ mccb, onUpdate, onUpdatePower }) {
       return;
     }
 
-    onUpdate({ ...mccb, room, category, name: trimmedName });
+    onUpdate(mccb.id, { room, category, name: trimmedName });
     setModalMessage(createStatusMessage(STATUS_MESSAGE_KEYS.MASTER_UPDATED));
-  }, [name, mccb, room, category, onUpdate]);
+  }, [name, mccb.id, room, category, onUpdate]);
 
   return {
     isPowerOff: mccb.isPowerOff,

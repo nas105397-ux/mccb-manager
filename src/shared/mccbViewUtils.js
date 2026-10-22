@@ -19,6 +19,32 @@ export const countBorrowedCards = (mccb) =>
     0,
   ) || 0;
 
+// 設備更新APIで画面から変更できる項目。停電状態は札チェック付きの /power だけで変える。
+const MCCB_EDITABLE_FIELDS = ["room", "category", "name", "isFavorite", "location"];
+
+// 送られてきた変更項目だけを最新の設備データへ重ねる。子札は指定の1枚だけを差し替え、
+// 古い画面の丸ごと上書きで他端末の貸出状態を消さないようにする。
+export const applyMccbChanges = (mccb, changes = {}) => {
+  const next = { ...mccb };
+  for (const field of MCCB_EDITABLE_FIELDS) {
+    if (Object.hasOwn(changes, field)) next[field] = changes[field];
+  }
+
+  const card = changes.childCard;
+  if (card) {
+    next.childCards = (mccb.childCards || []).map((current) =>
+      current.id === card.id
+        ? {
+            ...current,
+            isBorrowed: !!card.isBorrowed,
+            workerName: card.isBorrowed ? String(card.workerName || "") : "",
+          }
+        : current,
+    );
+  }
+  return next;
+};
+
 export const createBorrowedCountMap = (mccbList = []) => {
   // 一覧の各カードが同じ配列を繰り返し走査しないよう、ID単位で集計する。
   const map = {};

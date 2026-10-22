@@ -122,7 +122,7 @@ export default function RoomMapModal({
   };
 
   const handleSave = (nextLocation) => {
-    onUpdate({ ...mccb, location: nextLocation });
+    onUpdate(mccb.id, { location: nextLocation });
     setPicked(null);
   };
 

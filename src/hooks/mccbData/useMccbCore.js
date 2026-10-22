@@ -5,6 +5,7 @@ import {
   DEFAULT_ROOMS,
 } from "../../shared/appConstants";
 import { normalizeCategoryColors } from "../../shared/categoryColorUtils";
+import { applyMccbChanges } from "../../shared/mccbViewUtils";
 import { API_URL } from "./constants";
 import { mergeChangedMccbsByChildCards } from "./utils";
 
@@ -49,33 +50,48 @@ export function useMccbCore({
     [applyLogs, applyVersion, runSyncTask],
   );
 
-  /** 設備データ（開閉状態・お気に入り・子札貸出）の更新操作 */
+  /** 設備データ（マスター項目・お気に入り・場所・子札1枚の貸出）の更新操作 */
+  // changes には変更した項目だけを渡す。子札は { childCard: { id, isBorrowed, workerName } }。
   const updateMccb = useCallback(
-    (updatedMccb) => {
+    (id, changes) => {
+      let previousMccb = null;
       // UIの応答性を高めるため先にローカル状態を先行更新
       setMccbList((prev) =>
-        prev.map((item) => (item.id === updatedMccb.id ? updatedMccb : item)),
+        prev.map((item) => {
+          if (item.id !== id) return item;
+          previousMccb = item;
+          return applyMccbChanges(item, changes);
+        }),
       );
 
       runSyncTask(async () => {
-        const res = await fetch(`${API_URL}/${encodeURIComponent(updatedMccb.id)}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mccb: updatedMccb }),
-        });
+        try {
+          const res = await fetch(`${API_URL}/${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ changes }),
+          });
 
-        if (!res.ok) {
-          throw new Error(`設備更新に失敗しました (${res.status})`);
-        }
+          const result = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(result?.error || `設備更新に失敗しました (${res.status})`);
+          }
 
-        const result = await res.json();
-        if (result.mccb) {
-          setMccbList((prev) =>
-            prev.map((item) => (item.id === result.mccb.id ? result.mccb : item)),
-          );
+          if (result.mccb) {
+            setMccbList((prev) =>
+              prev.map((item) => (item.id === result.mccb.id ? result.mccb : item)),
+            );
+          }
+          if (Array.isArray(result.logs)) applyLogsInTransition(result.logs);
+          applyVersion(result.version);
+        } catch (error) {
+          if (previousMccb) {
+            setMccbList((prev) =>
+              prev.map((item) => (item.id === id ? previousMccb : item)),
+            );
+          }
+          alert(error.message || "設備更新に失敗しました。");
         }
-        if (Array.isArray(result.logs)) applyLogsInTransition(result.logs);
-        applyVersion(result.version);
       });
     },
     [applyLogsInTransition, applyVersion, runSyncTask],

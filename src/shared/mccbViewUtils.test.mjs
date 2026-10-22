@@ -1,6 +1,6 @@
 // 発行中ダミー札の注記集計の自己チェック。`node src/shared/mccbViewUtils.test.mjs` で実行する。
 import assert from "node:assert/strict";
-import { createActiveDummyUsageMap } from "./mccbViewUtils.js";
+import { applyMccbChanges, createActiveDummyUsageMap } from "./mccbViewUtils.js";
 
 const mccbList = [
   { id: "B", name: "設備B", room: "R1" },
@@ -91,3 +91,30 @@ const mccbList = [
 }
 
 console.log("ok: 発行中ダミー札の注記集計");
+
+// 古い画面からの変更でも、指定外の子札と停電状態は最新のまま残る。
+{
+  const latest = {
+    id: "A",
+    name: "設備A",
+    isPowerOff: true,
+    childCards: [
+      { id: 1, isBorrowed: false, workerName: "" },
+      { id: 2, isBorrowed: true, workerName: "Bさん" },
+    ],
+  };
+
+  const borrowed = applyMccbChanges(latest, {
+    childCard: { id: 1, isBorrowed: true, workerName: "Aさん" },
+    isPowerOff: false,
+  });
+  assert.deepEqual(borrowed.childCards[1], { id: 2, isBorrowed: true, workerName: "Bさん" });
+  assert.deepEqual(borrowed.childCards[0], { id: 1, isBorrowed: true, workerName: "Aさん" });
+  assert.equal(borrowed.isPowerOff, true);
+
+  const renamed = applyMccbChanges(latest, { name: "設備A改" });
+  assert.equal(renamed.name, "設備A改");
+  assert.equal(renamed.childCards, latest.childCards);
+}
+
+console.log("ok: 設備更新の部分マージ");

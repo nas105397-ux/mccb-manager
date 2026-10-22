@@ -21,7 +21,20 @@ https://<Raspberry PiのIP>/#/
 
 例: `https://192.168.40.111/#/`
 
-管理者モードの初期パスワードは `admin` です。本番運用前に変更してください。
+管理者モードの初期パスワードは `admin` です。本番運用前に、Raspberry Pi でサーバーの環境変数 `MCCB_ADMIN_PASSWORD` を設定して変更してください。
+
+```bash
+sudo systemctl edit mccb-manager
+```
+
+開いたファイルに次を書いて保存し、`sudo systemctl restart mccb-manager` で反映します。
+
+```ini
+[Service]
+Environment=MCCB_ADMIN_PASSWORD=<新しいパスワード>
+```
+
+パスワードはサーバー側で照合し、管理画面の書き込み操作（設備の登録・削除、CSV 取込、DB 復旧など）は管理者モードに入った端末からだけ受け付けます。サーバーを再起動したときは、管理者モードに入り直してください。
 
 画面一覧、WebUSB 印刷の注意点は [取扱説明・運用ガイド](docs/operation-guide.md) を参照してください。
 
