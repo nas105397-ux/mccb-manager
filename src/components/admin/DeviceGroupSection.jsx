@@ -99,7 +99,8 @@ export default function DeviceGroupSection({
               </h3>
               <div className="flex-1 overflow-y-auto max-h-[350px] bg-white border border-gray-200 rounded-lg p-2 grid grid-cols-1 md:grid-cols-2 gap-x-2 gap-y-2 content-start">
                 {mccbList.map((mccb) => {
-                  const isChecked = currentGroup.mccbIds?.includes(mccb.id);
+                  const order = (currentGroup.mccbIds || []).indexOf(mccb.id) + 1;
+                  const isChecked = order > 0;
                   const badgeColor = getCategoryBadgeClass(
                     mccb.category,
                     categoryColors,
@@ -127,6 +128,14 @@ export default function DeviceGroupSection({
                         </span>
                         {mccb.name}
                       </div>
+                      {isChecked && (
+                        <span
+                          className="shrink-0 min-w-[20px] h-5 px-1 rounded-full bg-blue-600 text-white text-[11px] flex items-center justify-center"
+                          title="選んだ順番"
+                        >
+                          {order}
+                        </span>
+                      )}
                     </label>
                   );
                 })}
