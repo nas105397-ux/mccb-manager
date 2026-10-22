@@ -86,7 +86,7 @@ const createBackupFileName = () => {
   ].join("_") + ".sqlite";
 };
 
-export function createMccbStore({ dbPath, defaults }) {
+export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
   // DB接続とスキーマ初期化をここで完結させ、API層には操作関数だけを公開する。
   const db = new DatabaseSync(dbPath);
   let lastCheckpointAt = 0;
@@ -157,8 +157,13 @@ export function createMccbStore({ dbPath, defaults }) {
   };
 
   // 書き込み系処理は必ず即時トランザクションに乗せ、途中失敗時はDB状態を戻す。
+  // 外側のトランザクション内で呼ばれた場合は、外側の1回のコミットにまとめる。
+  let transactionDepth = 0;
   const runImmediateTransaction = (operation) => {
+    if (transactionDepth > 0) return operation();
+
     db.exec("BEGIN IMMEDIATE");
+    transactionDepth += 1;
     try {
       const result = operation();
       db.exec("COMMIT");
@@ -166,6 +171,8 @@ export function createMccbStore({ dbPath, defaults }) {
     } catch (error) {
       db.exec("ROLLBACK");
       throw error;
+    } finally {
+      transactionDepth -= 1;
     }
   };
 
@@ -543,7 +550,7 @@ export function createMccbStore({ dbPath, defaults }) {
     return mccbs.length > 0 ? bumpVersion() : getVersion();
   };
 
-  if (!hasRows()) {
+  if (seedDefaults && !hasRows()) {
     // 初回起動時だけ既定値を投入し、既存DBは変更しない。
     saveAll(defaults);
   }
@@ -567,6 +574,7 @@ export function createMccbStore({ dbPath, defaults }) {
     readMccb,
     readMccbsByIds,
     saveAll,
+    transaction: runImmediateTransaction,
     updateMccb,
     writeCollection,
     writeCollections,

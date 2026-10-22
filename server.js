@@ -371,9 +371,14 @@ function createDatabaseBackup(reason = "手動") {
 
 function restoreDatabaseBackup(fileName) {
   const backupPath = resolveBackupPath(fileName);
+  // 一時コピーを読み、バックアップ本体の中身と更新日時（一覧の並び・世代削除の基準）を変えない。
+  const readPath = path.join(os.tmpdir(), `mccb-restore-${Date.now()}.sqlite`);
+  fs.copyFileSync(backupPath, readPath);
   const backupStore = createMccbStore({
-    dbPath: backupPath,
+    dbPath: readPath,
     defaults: DEFAULT_DATA,
+    // 設備0件のバックアップにサンプル設備や既定値を書き込まない。
+    seedDefaults: false,
   });
   let backupData;
 
@@ -381,6 +386,9 @@ function restoreDatabaseBackup(fileName) {
     backupData = backupStore.readAll();
   } finally {
     backupStore.close();
+    for (const suffix of ["", "-wal", "-shm"]) {
+      fs.rmSync(`${readPath}${suffix}`, { force: true });
+    }
   }
 
   // 復旧前の現行 DB も残し、誤復旧時に戻せる逃げ道を確保する。
@@ -816,8 +824,10 @@ app.patch("/api/admin/rooms", (req, res) => {
     }
 
     const mergedMccbList = mergeMccbMasterFields(mccbList, ["room"]);
-    store.writeMccbs(mergedMccbList);
-    store.writeCollection("rooms", rooms);
+    store.transaction(() => {
+      store.writeMccbs(mergedMccbList);
+      store.writeCollection("rooms", rooms);
+    });
     res.json({ status: "success", rooms, mccbList: mergedMccbList, version: store.getVersion() });
   } catch (error) {
     console.error("電気室マスター更新失敗:", error);
@@ -840,8 +850,10 @@ app.patch("/api/admin/categories", (req, res) => {
 
     const categoryColors = normalizeCategoryColors(categories, incomingCategoryColors);
     const mergedMccbList = mergeMccbMasterFields(mccbList, ["category"]);
-    store.writeMccbs(mergedMccbList);
-    store.writeCollections({ categories, categoryColors });
+    store.transaction(() => {
+      store.writeMccbs(mergedMccbList);
+      store.writeCollections({ categories, categoryColors });
+    });
     res.json({
       status: "success",
       categories,
@@ -1129,9 +1141,11 @@ app.post("/api/requests", (req, res) => {
       getChangedMccbs(beforeMccbList, currentMccbList),
     );
 
-    store.writeMccbs(changedMccbs);
-    store.writeCollection("requests", requests);
-    store.writeCollection("logs", logs);
+    // 子札の確保・解放と依頼一覧は同時にコミットし、依頼のない貸出札を残さない。
+    store.transaction(() => {
+      store.writeMccbs(changedMccbs);
+      store.writeCollections({ requests, logs });
+    });
 
     res.json({
       status: "success",
@@ -1224,8 +1238,10 @@ app.post("/api/draft-requests/:id/issue", (req, res) => {
       getChangedMccbs(beforeMccbList, currentMccbList),
     );
 
-    store.writeMccbs(changedMccbs);
-    store.writeCollections({ requests, draftRequests, logs });
+    store.transaction(() => {
+      store.writeMccbs(changedMccbs);
+      store.writeCollections({ requests, draftRequests, logs });
+    });
 
     res.json({
       status: "success",
@@ -1376,9 +1392,11 @@ app.patch("/api/requests/:id", (req, res) => {
       getChangedMccbs(beforeMccbList, currentMccbList),
     );
 
-    store.writeMccbs(changedMccbs);
-    store.writeCollection("requests", requests);
-    store.writeCollection("logs", logs);
+    // 子札の確保・解放と依頼一覧は同時にコミットし、依頼のない貸出札を残さない。
+    store.transaction(() => {
+      store.writeMccbs(changedMccbs);
+      store.writeCollections({ requests, logs });
+    });
 
     res.json({
       status: "success",
@@ -1445,9 +1463,11 @@ app.patch("/api/requests/:id/targets", (req, res) => {
       getChangedMccbs(addition.beforeMccbList, addition.currentMccbList),
     );
 
-    store.writeMccbs(changedMccbs);
-    store.writeCollection("requests", requests);
-    store.writeCollection("logs", logs);
+    // 子札の確保・解放と依頼一覧は同時にコミットし、依頼のない貸出札を残さない。
+    store.transaction(() => {
+      store.writeMccbs(changedMccbs);
+      store.writeCollections({ requests, logs });
+    });
 
     res.json({
       status: "success",
@@ -1555,9 +1575,11 @@ app.patch("/api/requests/:id/targets/return", (req, res) => {
       getChangedMccbs(beforeMccbList, currentMccbList),
     );
 
-    store.writeMccbs(changedMccbs);
-    store.writeCollection("requests", requests);
-    store.writeCollection("logs", logs);
+    // 子札の確保・解放と依頼一覧は同時にコミットし、依頼のない貸出札を残さない。
+    store.transaction(() => {
+      store.writeMccbs(changedMccbs);
+      store.writeCollections({ requests, logs });
+    });
 
     res.json({
       status: "success",
@@ -1649,8 +1671,10 @@ app.patch("/api/requests/:id/targets/:targetId/card", (req, res) => {
         )
       : logsBefore;
 
-    store.writeMccbs(changedMccbs);
-    if (operated) store.writeCollection("logs", logs);
+    store.transaction(() => {
+      store.writeMccbs(changedMccbs);
+      if (operated) store.writeCollection("logs", logs);
+    });
 
     res.json({
       status: "success",
@@ -1713,10 +1737,10 @@ app.delete("/api/requests/:id", (req, res) => {
       getChangedMccbs(beforeMccbList, currentMccbList),
     );
 
-    store.writeMccbs(changedMccbs);
-    store.writeCollection("requests", requests);
-    store.writeCollection("requestHistory", requestHistory);
-    store.writeCollection("logs", logs);
+    store.transaction(() => {
+      store.writeMccbs(changedMccbs);
+      store.writeCollections({ requests, requestHistory, logs });
+    });
 
     res.json({
       status: "success",
