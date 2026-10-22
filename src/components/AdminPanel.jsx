@@ -1,4 +1,4 @@
-// 管理画面。設備マスタ、電気室/区分、ログ、DBバックアップ、印刷設定をまとめて扱う。
+// 管理画面。設備マスタ、電気室/区分、グループ、印刷設定、端末スリープ、ログ管理(履歴・DBバックアップ)をまとめて扱う。
 import { useState } from "react";
 import { useAdminPanelController } from "../hooks/useAdminPanelController";
 import { normalizeRequestPrintMode } from "../shared/printSettings";
@@ -168,30 +168,11 @@ export default function AdminPanel({
       />
 
       <div className={UI_STYLES.sectionContainer}>
-        <h2 className={UI_STYLES.sectionTitle}>📜 ログの管理</h2>
+        <h2 className={UI_STYLES.sectionTitle}>🖨️ 印刷設定</h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <RequestHistorySettingsPanel
-            historySettings={historySettings}
-            onChangeMaxHistorySize={onChangeMaxHistorySize}
-            onClearRequestHistory={onClearRequestHistory}
-          />
-
           <PrintModePanel
             currentRequestPrintMode={currentRequestPrintMode}
             onChangeRequestPrintMode={onChangeRequestPrintMode}
-          />
-
-          <DatabaseBackupPanel
-            databaseBackups={databaseBackups}
-            selectedBackupFileName={selectedBackupFileName}
-            setSelectedBackupFile={setSelectedBackupFile}
-            onCreateDatabaseBackup={onCreateDatabaseBackup}
-            onRestoreDatabaseBackup={onRestoreDatabaseBackup}
-          />
-
-          <KioskSleepSettingsPanel
-            kioskSleepSettings={kioskSleepSettings}
-            onSaveKioskSleepSettings={onSaveKioskSleepSettings}
           />
 
           <PrinterConnectionPanel
@@ -202,6 +183,33 @@ export default function AdminPanel({
             handleConnectStarPrinter={handleConnectStarPrinter}
             handleClearStarPrinterConnection={handleClearStarPrinterConnection}
             handlePrintStarPrinterTestPage={handlePrintStarPrinterTestPage}
+          />
+        </div>
+      </div>
+
+      <div className={UI_STYLES.sectionContainer}>
+        <h2 className={UI_STYLES.sectionTitle}>🖥️ 表示端末設定</h2>
+        <KioskSleepSettingsPanel
+          kioskSleepSettings={kioskSleepSettings}
+          onSaveKioskSleepSettings={onSaveKioskSleepSettings}
+        />
+      </div>
+
+      <div className={UI_STYLES.sectionContainer}>
+        <h2 className={UI_STYLES.sectionTitle}>📜 ログ管理</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <RequestHistorySettingsPanel
+            historySettings={historySettings}
+            onChangeMaxHistorySize={onChangeMaxHistorySize}
+            onClearRequestHistory={onClearRequestHistory}
+          />
+
+          <DatabaseBackupPanel
+            databaseBackups={databaseBackups}
+            selectedBackupFileName={selectedBackupFileName}
+            setSelectedBackupFile={setSelectedBackupFile}
+            onCreateDatabaseBackup={onCreateDatabaseBackup}
+            onRestoreDatabaseBackup={onRestoreDatabaseBackup}
           />
 
           <LogHistoryTable

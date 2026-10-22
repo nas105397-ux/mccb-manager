@@ -138,201 +138,205 @@ export default function KioskSleepSettingsPanel({
           {describeKioskSleepPolicy(kioskSleepSettings)}
         </div>
 
-        <div className="space-y-2">
-          <label className={UI_STYLES.label}>スリープ方式</label>
-          <select
-            value={draft.mode}
-            onChange={(e) => updateDraft({ mode: e.target.value })}
-            className={UI_STYLES.select}
-          >
-            {KIOSK_SLEEP_MODE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <div className="text-gray-500 font-medium">
-            {
-              KIOSK_SLEEP_MODE_OPTIONS.find((option) => option.value === draft.mode)
-                ?.description
-            }
-          </div>
-        </div>
-
-        {usesIdle && (
-          <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-gray-200 shadow-sm w-fit">
-            <span className="text-gray-500 font-black">無操作で消灯するまで:</span>
-            <select
-              value={draft.idleMinutes}
-              onChange={(e) => updateDraft({ idleMinutes: Number(e.target.value) })}
-              className={UI_STYLES.selectMaxSize}
-            >
-              {IDLE_MINUTES_OPTIONS.map((minutes) => (
-                <option key={minutes} value={minutes}>
-                  {minutes} 分
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {usesSchedule && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-gray-500 font-black">消灯する時間帯:</span>
-            <input
-              type="time"
-              value={draft.sleepStart}
-              onChange={(e) => updateDraft({ sleepStart: e.target.value })}
-              className="border p-1.5 rounded text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
-            />
-            <span className="text-gray-500">〜</span>
-            <input
-              type="time"
-              value={draft.sleepEnd}
-              onChange={(e) => updateDraft({ sleepEnd: e.target.value })}
-              className="border p-1.5 rounded text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
-            />
-            <span className="text-gray-500 font-medium">（日をまたぐ指定も可）</span>
-          </div>
-        )}
-
-        {(usesSchedule || hasForceSleepException) && (
-          <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-gray-200 shadow-sm w-fit">
-            <span className="text-gray-500 font-black">画面に触れた後の点灯維持:</span>
-            <select
-              value={draft.wakeGraceMinutes}
-              onChange={(e) =>
-                updateDraft({ wakeGraceMinutes: Number(e.target.value) })
-              }
-              className={UI_STYLES.selectMaxSize}
-            >
-              {WAKE_GRACE_MINUTES_OPTIONS.map((minutes) => (
-                <option key={minutes} value={minutes}>
-                  {minutes === 0 ? "すぐ再消灯" : `${minutes} 分`}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        <div className="border-t border-gray-150 pt-3 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-gray-600 font-black">期間設定（カレンダー）</span>
-            <span className="text-gray-400 font-medium">
-              {draft.exceptions.length} / {MAX_KIOSK_SLEEP_EXCEPTIONS} 件
-            </span>
-          </div>
-          <div className="text-gray-500 font-medium">
-            期間中はスリープ方式より優先されます。工事期間の常時点灯や、長期休業中の終日消灯に使います。
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => handleAddQuickNoSleep(7, "1週間スリープ停止")}
-              className={UI_STYLES.btnSecondary}
-            >
-              ＋ 今日から1週間スリープしない
-            </button>
-            <button
-              onClick={() => handleAddQuickNoSleep(3, "3日間スリープ停止")}
-              className={UI_STYLES.btnSecondary}
-            >
-              ＋ 今日から3日間スリープしない
-            </button>
-          </div>
-
-          <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className={UI_STYLES.label}>スリープ方式</label>
               <select
-                value={newException.type}
-                onChange={(e) =>
-                  setNewException((current) => ({ ...current, type: e.target.value }))
-                }
-                className="border p-1.5 rounded text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
+                value={draft.mode}
+                onChange={(e) => updateDraft({ mode: e.target.value })}
+                className={UI_STYLES.select}
               >
-                {KIOSK_SLEEP_EXCEPTION_TYPE_OPTIONS.map((option) => (
+                {KIOSK_SLEEP_MODE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
               </select>
-              <input
-                type="date"
-                value={newException.start}
-                onChange={(e) =>
-                  setNewException((current) => ({
-                    ...current,
-                    start: e.target.value,
-                    end: current.end < e.target.value ? e.target.value : current.end,
-                  }))
+              <div className="text-gray-500 font-medium">
+                {
+                  KIOSK_SLEEP_MODE_OPTIONS.find((option) => option.value === draft.mode)
+                    ?.description
                 }
-                className="border p-1.5 rounded text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
-              />
-              <span className="text-gray-500">〜</span>
-              <input
-                type="date"
-                value={newException.end}
-                min={newException.start}
-                onChange={(e) =>
-                  setNewException((current) => ({ ...current, end: e.target.value }))
-                }
-                className="border p-1.5 rounded text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
-              />
-              <input
-                type="text"
-                value={newException.label}
-                maxLength={40}
-                placeholder="名称（例: 定期点検）"
-                onChange={(e) =>
-                  setNewException((current) => ({ ...current, label: e.target.value }))
-                }
-                className={UI_STYLES.inputSmall}
-              />
-              <button onClick={handleAddException} className={UI_STYLES.btnSecondary}>
-                期間を追加
-              </button>
+              </div>
             </div>
+
+            {usesIdle && (
+              <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-gray-200 shadow-sm w-fit">
+                <span className="text-gray-500 font-black">無操作で消灯するまで:</span>
+                <select
+                  value={draft.idleMinutes}
+                  onChange={(e) => updateDraft({ idleMinutes: Number(e.target.value) })}
+                  className={UI_STYLES.selectMaxSize}
+                >
+                  {IDLE_MINUTES_OPTIONS.map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {minutes} 分
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {usesSchedule && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-gray-500 font-black">消灯する時間帯:</span>
+                <input
+                  type="time"
+                  value={draft.sleepStart}
+                  onChange={(e) => updateDraft({ sleepStart: e.target.value })}
+                  className="border p-1.5 rounded text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
+                />
+                <span className="text-gray-500">〜</span>
+                <input
+                  type="time"
+                  value={draft.sleepEnd}
+                  onChange={(e) => updateDraft({ sleepEnd: e.target.value })}
+                  className="border p-1.5 rounded text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
+                />
+                <span className="text-gray-500 font-medium">（日をまたぐ指定も可）</span>
+              </div>
+            )}
+
+            {(usesSchedule || hasForceSleepException) && (
+              <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-gray-200 shadow-sm w-fit">
+                <span className="text-gray-500 font-black">画面に触れた後の点灯維持:</span>
+                <select
+                  value={draft.wakeGraceMinutes}
+                  onChange={(e) =>
+                    updateDraft({ wakeGraceMinutes: Number(e.target.value) })
+                  }
+                  className={UI_STYLES.selectMaxSize}
+                >
+                  {WAKE_GRACE_MINUTES_OPTIONS.map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {minutes === 0 ? "すぐ再消灯" : `${minutes} 分`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
-          {draft.exceptions.length === 0 ? (
-            <div className="text-gray-400 font-medium">期間設定はありません。</div>
-          ) : (
-            <div className={UI_STYLES.listContainer}>
-              {draft.exceptions.map((exception) => {
-                const status = getExceptionStatus(exception, today);
-                return (
-                  <div key={exception.id} className={UI_STYLES.listItem}>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`px-1.5 py-0.5 rounded font-black ${status.className}`}
-                      >
-                        {status.label}
-                      </span>
-                      <span className={UI_STYLES.listItemText}>
-                        {exception.type === KIOSK_SLEEP_EXCEPTION_TYPES.NO_SLEEP
-                          ? "スリープしない"
-                          : "終日スリープ"}
-                      </span>
-                      <span className="text-gray-600 font-medium">
-                        {exception.start} 〜 {exception.end}
-                      </span>
-                      {exception.label && (
-                        <span className="text-gray-400 font-medium">
-                          / {exception.label}
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => handleDeleteException(exception.id)}
-                      className={UI_STYLES.btnDangerSmall}
-                    >
-                      削除
-                    </button>
-                  </div>
-                );
-              })}
+          <div className="border-t border-gray-150 pt-3 space-y-3 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-4">
+            <div className="flex items-center justify-between">
+              <span className="text-gray-600 font-black">期間設定（カレンダー）</span>
+              <span className="text-gray-400 font-medium">
+                {draft.exceptions.length} / {MAX_KIOSK_SLEEP_EXCEPTIONS} 件
+              </span>
             </div>
-          )}
+            <div className="text-gray-500 font-medium">
+              期間中はスリープ方式より優先されます。工事期間の常時点灯や、長期休業中の終日消灯に使います。
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => handleAddQuickNoSleep(7, "1週間スリープ停止")}
+                className={UI_STYLES.btnSecondary}
+              >
+                ＋ 今日から1週間スリープしない
+              </button>
+              <button
+                onClick={() => handleAddQuickNoSleep(3, "3日間スリープ停止")}
+                className={UI_STYLES.btnSecondary}
+              >
+                ＋ 今日から3日間スリープしない
+              </button>
+            </div>
+
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={newException.type}
+                  onChange={(e) =>
+                    setNewException((current) => ({ ...current, type: e.target.value }))
+                  }
+                  className="border p-1.5 rounded text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
+                >
+                  {KIOSK_SLEEP_EXCEPTION_TYPE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="date"
+                  value={newException.start}
+                  onChange={(e) =>
+                    setNewException((current) => ({
+                      ...current,
+                      start: e.target.value,
+                      end: current.end < e.target.value ? e.target.value : current.end,
+                    }))
+                  }
+                  className="border p-1.5 rounded text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
+                />
+                <span className="text-gray-500">〜</span>
+                <input
+                  type="date"
+                  value={newException.end}
+                  min={newException.start}
+                  onChange={(e) =>
+                    setNewException((current) => ({ ...current, end: e.target.value }))
+                  }
+                  className="border p-1.5 rounded text-xs bg-white focus:outline-none focus:ring-1 focus:ring-blue-400"
+                />
+                <input
+                  type="text"
+                  value={newException.label}
+                  maxLength={40}
+                  placeholder="名称（例: 定期点検）"
+                  onChange={(e) =>
+                    setNewException((current) => ({ ...current, label: e.target.value }))
+                  }
+                  className={UI_STYLES.inputSmall}
+                />
+                <button onClick={handleAddException} className={UI_STYLES.btnSecondary}>
+                  期間を追加
+                </button>
+              </div>
+            </div>
+
+            {draft.exceptions.length === 0 ? (
+              <div className="text-gray-400 font-medium">期間設定はありません。</div>
+            ) : (
+              <div className={UI_STYLES.listContainer}>
+                {draft.exceptions.map((exception) => {
+                  const status = getExceptionStatus(exception, today);
+                  return (
+                    <div key={exception.id} className={UI_STYLES.listItem}>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`px-1.5 py-0.5 rounded font-black ${status.className}`}
+                        >
+                          {status.label}
+                        </span>
+                        <span className={UI_STYLES.listItemText}>
+                          {exception.type === KIOSK_SLEEP_EXCEPTION_TYPES.NO_SLEEP
+                            ? "スリープしない"
+                            : "終日スリープ"}
+                        </span>
+                        <span className="text-gray-600 font-medium">
+                          {exception.start} 〜 {exception.end}
+                        </span>
+                        {exception.label && (
+                          <span className="text-gray-400 font-medium">
+                            / {exception.label}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => handleDeleteException(exception.id)}
+                        className={UI_STYLES.btnDangerSmall}
+                      >
+                        削除
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 border-t border-gray-150 pt-3">
