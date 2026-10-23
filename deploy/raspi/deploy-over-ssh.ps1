@@ -431,7 +431,7 @@ function Copy-NodeModulePackage {
 }
 
 function Copy-RuntimeNodeModules {
-  $RuntimePackageNames = Get-RuntimePackageNames -RootPackageNames @('cors', 'express')
+  $RuntimePackageNames = Get-RuntimePackageNames -RootPackageNames @('express')
 
   foreach ($PackageName in $RuntimePackageNames) {
     Copy-NodeModulePackage $PackageName

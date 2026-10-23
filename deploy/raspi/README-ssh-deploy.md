@@ -396,7 +396,7 @@ deploy/
 README.md
 ```
 
-`node_modules/` は全体ではなく、`express`、`cors` とその依存パッケージだけを含めます。React、Vite、Star WebUSB などのフロントエンド用パッケージは `dist/` にビルド済みのため、Raspberry Pi へ毎回転送しません。
+`node_modules/` は全体ではなく、`express` とその依存パッケージだけを含めます。React、Vite、Star WebUSB などのフロントエンド用パッケージは `dist/` にビルド済みのため、Raspberry Pi へ毎回転送しません。
 
 `-KioskOnly` の場合は上記と異なり、ビルドを行わず `deploy/` と `README.md` だけを zip化・転送します。Raspberry Pi 側でも `mccb-manager.service`、`mccb-star-webusb.service`、nginx、HTTPS証明書は作成せず、kiosk表示用の最小Xサービスと Chromium kiosk サービスだけを登録します。
 

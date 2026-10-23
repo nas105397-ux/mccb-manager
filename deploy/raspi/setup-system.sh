@@ -68,7 +68,7 @@ if ! node -e "require('node:sqlite').DatabaseSync" >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ ! -d node_modules/express ] || [ ! -d node_modules/cors ]; then
+if [ ! -d node_modules/express ]; then
   echo "Server runtime dependencies were not deployed. Run deploy-over-ssh.ps1 without -SkipBuild, or restore node_modules with npm ci." >&2
   exit 1
 fi
