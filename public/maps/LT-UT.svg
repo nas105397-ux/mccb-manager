@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 152 952 592">
+<style>
+.wall{fill:#f8fafc;stroke:#334155;stroke-width:4}
+.room-label{font:bold 26px sans-serif;fill:#94a3b8}
+.panel{fill:#fff;stroke:#475569;stroke-width:2}
+.dashed .panel,.dashed .section{stroke-dasharray:6 4}
+.section{fill:#fff;stroke:#94a3b8;stroke-width:1}
+.panel-label{font:13px sans-serif;fill:#1e293b;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.section-label{font:10px sans-serif;fill:#334155;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.caption{font:11px sans-serif;fill:#475569;text-anchor:middle;pointer-events:none}
+.strand-band{opacity:.15}
+.strand-label{font:bold 12px sans-serif;text-anchor:middle;dominant-baseline:central}
+.legend{font:12px sans-serif;fill:#334155}
+.door-gap{stroke:#fff;stroke-width:6}
+.door-leaf{fill:none;stroke:#334155;stroke-width:2}
+.door{font:bold 18px sans-serif;fill:#64748b;text-anchor:middle}
+.forbid{fill:#ef4444}
+.forbid-label{font:bold 12px sans-serif;fill:#b91c1c;text-anchor:middle;dominant-baseline:central}
+</style>
+<polygon class="wall" data-room="LT-UT電気室" points="257.6,169.6 1008.0,169.6 1008.0,724.0 257.6,724.0"/>
+<text class="room-label" x="368" y="280">LT-UT電気室</text>
+<line class="door-gap" x1="257.6" y1="221.6" x2="257.6" y2="296"/><path class="door-leaf" d="M257.6,221.6 L183.2,221.6 A74.4,74.4 0 0 0 257.6,296"/>
+<line class="door-gap" x1="1008" y1="284" x2="1008" y2="367.2"/><path class="door-leaf" d="M1008,284 L1091.2,284 A83.2,83.2 0 0 1 1008,367.2"/>
+<line class="door-gap" x1="1008" y1="450.4" x2="1008" y2="367.2"/><path class="door-leaf" d="M1008,450.4 L1091.2,450.4 A83.2,83.2 0 0 0 1008,367.2"/>
+<rect class="forbid" x="426.4" y="703.2" width="121.6" height="18.4"/>
+<text class="forbid-label" x="487.2" y="691.2">禁止札置場</text>
+<g id="未記載1" class="panel-group dashed"><title>(盤名未記載)</title><rect class="panel" x="410.4" y="188.8" width="168.0" height="60.8"/><text class="panel-label" x="494.4" y="219.2" style="font-size:13.0px">(盤名未記載)</text></g>
+<g id="AC440V分電盤" class="panel-group dashed"><title>AC440V分電盤</title><rect class="panel" x="578.4" y="188.8" width="167.2" height="60.8"/><text class="panel-label" x="662" y="219.2" style="font-size:13.0px">AC440V分電盤</text></g>
+<g id="溶鋼台車制御盤" class="panel-group dashed"><title>No.1 RCC 溶鋼台車制御盤</title><rect class="panel" x="745.6" y="188.8" width="167.2" height="60.8"/><text class="panel-label" x="829.2" y="211.2" style="font-size:13.0px">No.1 RCC</text><text class="panel-label" x="829.2" y="227.2" style="font-size:13.0px">溶鋼台車制御盤</text></g>
+<g id="トラバーサー関連" class="panel-group dashed"><title>トラバーサー 関連</title><rect class="panel" x="288.8" y="298.4" width="60.8" height="152.0"/><text class="panel-label" x="319.2" y="374.4" transform="rotate(-90 319.2 374.4)" style="font-size:13.0px">トラバーサー 関連</text></g>
+<g id="ラウンドCC用トラバーサー" class="panel-group dashed"><title>No.1 ラウンドCC用 トラバーサー</title><rect class="panel" x="288.8" y="450.4" width="60.8" height="152.0"/><text class="panel-label" x="319.2" y="526.4" transform="rotate(-90 319.2 526.4)" style="font-size:9.4px">No.1 ラウンドCC用 トラバーサー</text></g>
+<g id="未記載2" class="panel-group dashed"><title>(盤名未記載)</title><rect class="panel" x="964.0" y="493.6" width="38.4" height="105.6"/><text class="panel-label" x="983.2" y="546.4" transform="rotate(-90 983.2 546.4)" style="font-size:13.0px">(盤名未記載)</text></g>
+<g id="未記載3" class="panel-group dashed"><title>(盤名未記載)</title><rect class="panel" x="426.4" y="608.0" width="106.4" height="38.4"/><text class="panel-label" x="479.6" y="627.2" style="font-size:13.0px">(盤名未記載)</text></g>
+<g id="未記載4" class="panel-group dashed"><title>(盤名未記載)</title><rect class="panel" x="532.8" y="608.0" width="106.4" height="38.4"/><text class="panel-label" x="586" y="627.2" style="font-size:13.0px">(盤名未記載)</text></g>
+<g id="未記載5" class="panel-group dashed"><title>(盤名未記載)</title><rect class="panel" x="639.2" y="608.0" width="106.4" height="38.4"/><text class="panel-label" x="692.4" y="627.2" style="font-size:13.0px">(盤名未記載)</text></g>
+<g id="未記載6" class="panel-group dashed"><title>(盤名未記載)</title><rect class="panel" x="745.6" y="608.0" width="106.4" height="38.4"/><text class="panel-label" x="798.8" y="627.2" style="font-size:13.0px">(盤名未記載)</text></g>
+</svg>

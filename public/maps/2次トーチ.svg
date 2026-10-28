@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 90 936 480">
+<style>
+.wall{fill:#f8fafc;stroke:#334155;stroke-width:4}
+.room-label{font:bold 26px sans-serif;fill:#94a3b8}
+.panel{fill:#fff;stroke:#475569;stroke-width:2}
+.dashed .panel,.dashed .section{stroke-dasharray:6 4}
+.section{fill:#fff;stroke:#94a3b8;stroke-width:1}
+.panel-label{font:13px sans-serif;fill:#1e293b;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.section-label{font:10px sans-serif;fill:#334155;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.caption{font:11px sans-serif;fill:#475569;text-anchor:middle;pointer-events:none}
+.strand-band{opacity:.15}
+.strand-label{font:bold 12px sans-serif;text-anchor:middle;dominant-baseline:central}
+.legend{font:12px sans-serif;fill:#334155}
+.door-gap{stroke:#fff;stroke-width:6}
+.door-leaf{fill:none;stroke:#334155;stroke-width:2}
+.door{font:bold 18px sans-serif;fill:#64748b;text-anchor:middle}
+.forbid{fill:#ef4444}
+.forbid-label{font:bold 12px sans-serif;fill:#b91c1c;text-anchor:middle;dominant-baseline:central}
+</style>
+<polygon class="wall" data-room="2次トーチ電気室" points="66.0,165.0 916.2,165.0 916.2,537.0 66.0,537.0"/>
+<text class="room-label" x="80" y="201">2次トーチ電気室</text>
+<line class="door-gap" x1="66" y1="313.2" x2="66" y2="258"/><path class="door-leaf" d="M66,313.2 L10.8,313.2 A55.2,55.2 0 0 1 66,258"/>
+<line class="door-gap" x1="753.6" y1="165" x2="806.4" y2="165"/><path class="door-leaf" d="M753.6,165 L753.6,112.2 A52.8,52.8 0 0 1 806.4,165"/>
+<line class="door-gap" x1="859.2" y1="165" x2="806.4" y2="165"/><path class="door-leaf" d="M859.2,165 L859.2,112.2 A52.8,52.8 0 0 0 806.4,165"/>
+<rect class="forbid" x="112.2" y="523.8" width="113.4" height="10.2"/>
+<text class="forbid-label" x="168.6" y="514.8">禁止札置場</text>
+<g id="1VF11" class="panel-group"><title>1VF11</title><rect class="panel" x="141.6" y="247.2" width="109.2" height="45.6"/><rect class="section" data-section="-1" x="141.6" y="247.2" width="54.6" height="45.6"/><text class="section-label" x="168.9" y="270" style="font-size:13.0px">-1</text><rect class="section" data-section="-2" x="196.2" y="247.2" width="54.6" height="45.6"/><text class="section-label" x="223.5" y="270" style="font-size:13.0px">-2</text><text class="caption" x="196.2" y="243.2">1VF11</text></g>
+<g id="1VF12" class="panel-group"><title>1VF12</title><rect class="panel" x="250.8" y="247.2" width="109.8" height="45.6"/><rect class="section" data-section="-1" x="250.8" y="247.2" width="54.9" height="45.6"/><text class="section-label" x="278.25" y="270" style="font-size:13.0px">-1</text><rect class="section" data-section="-2" x="305.7" y="247.2" width="54.9" height="45.6"/><text class="section-label" x="333.15" y="270" style="font-size:13.0px">-2</text><text class="caption" x="305.7" y="243.2">1VF12</text></g>
+<g id="1VF13" class="panel-group"><title>1VF13</title><rect class="panel" x="360.6" y="247.2" width="109.8" height="45.6"/><rect class="section" data-section="-1" x="360.6" y="247.2" width="54.9" height="45.6"/><text class="section-label" x="388.05" y="270" style="font-size:13.0px">-1</text><rect class="section" data-section="-2" x="415.5" y="247.2" width="54.9" height="45.6"/><text class="section-label" x="442.95" y="270" style="font-size:13.0px">-2</text><text class="caption" x="415.5" y="243.2">1VF13</text></g>
+<g id="マーキングサーボアンプ" class="panel-group dashed"><title>マーキング サーボアンプ</title><rect class="panel" x="470.4" y="232.8" width="45.6" height="60.0"/><text class="panel-label" x="493.2" y="254.8" style="font-size:8.3px">マーキング</text><text class="panel-label" x="493.2" y="270.8" style="font-size:6.9px">サーボアンプ</text></g>
+<g id="1MK-01" class="panel-group"><title>1MK-01 マーキング制御盤</title><rect class="panel" x="516.0" y="232.8" width="114.0" height="60.0"/><text class="panel-label" x="573" y="254.8" style="font-size:13.0px">1MK-01</text><text class="panel-label" x="573" y="270.8" style="font-size:13.0px">マーキング制御盤</text></g>
+<g id="TAG-2CP" class="panel-group"><title>TAG-2CP 2次トーチ制御盤</title><rect class="panel" x="630.0" y="232.8" width="112.2" height="60.0"/><text class="panel-label" x="686.1" y="254.8" style="font-size:13.0px">TAG-2CP</text><text class="panel-label" x="686.1" y="270.8" style="font-size:13.0px">2次トーチ制御盤</text></g>
+<g id="1VF14" class="panel-group"><title>1VF14</title><rect class="panel" x="136.8" y="412.8" width="109.8" height="45.6"/><rect class="section" data-section="-2" x="136.8" y="412.8" width="54.9" height="45.6"/><text class="section-label" x="164.25" y="435.6" style="font-size:13.0px">-2</text><rect class="section" data-section="-1" x="191.7" y="412.8" width="54.9" height="45.6"/><text class="section-label" x="219.15" y="435.6" style="font-size:13.0px">-1</text><text class="caption" x="191.7" y="408.8">1VF14</text></g>
+<g id="1VF15" class="panel-group"><title>1VF15</title><rect class="panel" x="246.6" y="412.8" width="109.8" height="45.6"/><rect class="section" data-section="-2" x="246.6" y="412.8" width="54.9" height="45.6"/><text class="section-label" x="274.05" y="435.6" style="font-size:13.0px">-2</text><rect class="section" data-section="-1" x="301.5" y="412.8" width="54.9" height="45.6"/><text class="section-label" x="328.95" y="435.6" style="font-size:13.0px">-1</text><text class="caption" x="301.5" y="408.8">1VF15</text></g>
+<g id="1VF16" class="panel-group"><title>1VF16</title><rect class="panel" x="356.4" y="412.8" width="109.8" height="45.6"/><rect class="section" data-section="-2" x="356.4" y="412.8" width="54.9" height="45.6"/><text class="section-label" x="383.85" y="435.6" style="font-size:13.0px">-2</text><rect class="section" data-section="-1" x="411.3" y="412.8" width="54.9" height="45.6"/><text class="section-label" x="438.75" y="435.6" style="font-size:13.0px">-1</text><text class="caption" x="411.3" y="408.8">1VF16</text></g>
+<g id="1VF17" class="panel-group"><title>1VF17 アライニング</title><rect class="panel" x="466.2" y="412.8" width="54.6" height="45.6"/><text class="panel-label" x="493.5" y="427.6" style="font-size:13.0px">1VF17</text><text class="panel-label" x="493.5" y="443.6" style="font-size:8.4px">アライニング</text></g>
+<g id="1FB03" class="panel-group"><title>1FB03 4,5搬出送り</title><rect class="panel" x="520.8" y="412.8" width="68.4" height="36.0"/><text class="panel-label" x="555" y="422.8" style="font-size:13.0px">1FB03</text><text class="panel-label" x="555" y="438.8" style="font-size:11.1px">4,5搬出送り</text></g>
+<g id="1MK-00" class="panel-group"><title>1MK-00 マーキング動力盤</title><rect class="panel" x="591.0" y="412.8" width="114.6" height="61.2"/><text class="panel-label" x="648.3" y="435.4" style="font-size:13.0px">1MK-00</text><text class="panel-label" x="648.3" y="451.4" style="font-size:13.0px">マーキング動力盤</text></g>
+</svg>

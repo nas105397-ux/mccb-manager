@@ -7,7 +7,8 @@ import {
 } from "../shared/categoryColorUtils";
 import { formatMccbLocation } from "../shared/mccbViewUtils";
 
-const FLOORS = ["1F", "2F"];
+const FLOORS = ["1F", "2F", "2次トーチ", "LT-UT"];
+const ROOM_FLOOR = { "2次トーチ電気室": "2次トーチ", "LT-UT電気室": "LT-UT" };
 const ZOOM_STEPS = [1, 1.5, 2, 3];
 
 const MAP_STYLE = `
@@ -22,7 +23,9 @@ const MAP_STYLE = `
 `;
 
 const guessFloor = (mccb) =>
-  mccb.location?.floor || (mccb.room?.startsWith("2階") ? "2F" : "1F");
+  mccb.location?.floor ||
+  ROOM_FLOOR[mccb.room] ||
+  (mccb.room?.startsWith("2階") ? "2F" : "1F");
 
 // 盤(と区切り)に強調用クラスを付ける。見つかった要素を返す。
 const markLocation = (root, location, panelClass, sectionClass) => {
@@ -58,7 +61,7 @@ export default function RoomMapModal({
 
   useEffect(() => {
     let alive = true;
-    fetch(`${import.meta.env.BASE_URL}maps/${floor}.svg`)
+    fetch(`${import.meta.env.BASE_URL}maps/${encodeURIComponent(floor)}.svg`)
       .then((res) => {
         if (!res.ok) throw new Error(res.status);
         return res.text();

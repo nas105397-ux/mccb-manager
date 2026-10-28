@@ -1,7 +1,8 @@
 # 機器配置図(1-1002)から読み取った盤配置で、電気室の簡略SVGを生成する。
 # 座標は元画像の該当部分を2倍に切り出した座標系。位置は目視の概略。
 # 盤は <g id="盤ID">、盤内の区切りは <rect data-section="A"> で、アプリ側から強調表示する。
-# 実行: python scripts/buildRoomMaps.py  → public/maps/1F.svg, 2F.svg
+# 2次トーチ・LT-UT は「RCC 各電気室平面図.pdf」を幅1600に縮小した画像の座標で書き、scale で縮める。
+# 実行: python scripts/buildRoomMaps.py  → public/maps/<階>.svg
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "maps"
@@ -21,6 +22,8 @@ STYLE = """<style>
 .door-gap{stroke:#fff;stroke-width:6}
 .door-leaf{fill:none;stroke:#334155;stroke-width:2}
 .door{font:bold 18px sans-serif;fill:#64748b;text-anchor:middle}
+.forbid{fill:#ef4444}
+.forbid-label{font:bold 12px sans-serif;fill:#b91c1c;text-anchor:middle;dominant-baseline:central}
 </style>"""
 
 
@@ -102,20 +105,22 @@ FLOORS = {
             D(682, 1275, (1, 0), (0, 1), 40),
         ],
         "labels": [(252, 1262, "搬入口"), (362, 1262, "入口")],
+        # 禁止札置場: (x, y, w, h, 文字x, 文字y, 縦書き)
+        "forbid": [(82, 1068, 8, 110, 102, 1123, True), (464, 908, 8, 163, 484, 990, True)],
         "panels": [
             P("STDP01", 125, 305, 137, 150, "T/Dプラズマ\nヒーター電源盤", dashed=True),
             P("MOS-01", 290, 305, 55, 85, "O/S油圧\n制御盤", dashed=True),
             P("EMS", 160, 505, 58, 175, "EMS", dashed=True),
-            P("1MC01", 182, 680, 28, 170, "1MC01", ["-06", "-05", "-04", "-03", "-02", "-01"]),
-            P("1MC03", 182, 870, 28, 105, "1MC03", ["-03", "-02", "-01"]),
-            P("2MC01", 182, 985, 28, 130, "2MC01", ["-03", "-02", "-01"]),
+            P("1MC01", 182, 680, 56, 170, "1MC01", ["-06", "-05", "-04", "-03", "-02", "-01"], faces=("B", "F")),
+            P("1MC03", 182, 870, 56, 105, "1MC03", ["-03", "-02", "-01"]),
+            P("2MC01", 182, 985, 56, 130, "2MC01", ["-03", "-02", "-01"]),
             P("2VC", 345, 410, 60, 195, "INV 2VC", ["-01", "-02", "-03", "-04", "-05"], faces=("A", "B")),
             P("2VF01", 345, 635, 37, 85, "2VF01", ["-1", "-2", "-3"]),
             P("2VF02", 338, 740, 44, 230, "V/F 2VF02", ["-1", "-2", "-3", "-4", "-5", "-6", "-7"]),
             P("1MC02", 338, 975, 27, 75, "1MC02", ["-01", "-02"]),
             P("6stEMS", 338, 1055, 27, 60, "6stEMS"),
             P("1CF", 412, 215, 43, 155, "UPS・バッテリー分電盤", ["1CF01", "1CF02", "1CF03"]),
-            P("3LP201", 465, 545, 25, 155, "照明用分電盤", dashed=True),
+            P("SLCE01", 465, 545, 25, 155, "SLCE01 照明用分岐盤", dashed=True),
             P("1LC05", 525, 220, 75, 112, "1LC05", ["C", "B", "A"]),
             P("1LC03", 525, 335, 75, 115, "1LC03", ["C", "B", "A"]),
             P("1LC02", 705, 220, 75, 115, "1LC02", ["A", "B", "C"]),
@@ -123,7 +128,7 @@ FLOORS = {
             P("1LC01", 705, 456, 75, 115, "1LC01", ["A", "B", "C"]),
             P("1BT", 550, 455, 55, 45, "バッテリー", ["01", "02"], stack=True, caption="left"),
             P("1FF04", 545, 505, 25, 55, "1FF04"),
-            P("1FPB01", 545, 560, 55, 145, "1FPB01", ["C", "B", "A"]),
+            P("1FB01", 545, 560, 55, 145, "1FB01 機電分岐盤", ["C", "B", "A"]),
             P("1CB", 705, 585, 115, 200, "3.3kV Comb Str",
               [(f"1CB0{n}{s}", 1, f"1CB0{n}{s}({pos})") for n in (3, 2, 1) for s, pos in zip("ABC", "上中下")]),
             P("1MS03-08", 705, 790, 115, 290, "3.3kV MCS",
@@ -144,6 +149,7 @@ FLOORS = {
             D(291, 1235, (1, 0), (0, 1), 44),
         ],
         "labels": [(207, 1222, "搬入口"), (313, 1222, "入口")],
+        "forbid": [(855, 125, 8, 100, 843, 175, True)],
         "panels": [
             P("TB-CCER01", 335, 55, 80, 20, "TB-CCER01"),
             P("1-ITVH", 455, 55, 90, 35, "ITV制御盤"),
@@ -152,7 +158,7 @@ FLOORS = {
             P("SEQ", 150, 375, 35, 25, "シーケンサー", dashed=True),
             P("TDPH", 190, 360, 112, 38, "T/Dプラズマヒーター", ["①", "②", "③"], dashed=True),
             P("1VF07", 304, 370, 78, 28, "TDカー用", ["-1", "-2"]),
-            P("1VC", 145, 487, 145, 48, "共通INV", ["01", ("02", 2), ("03", 2), ("04", 2)], faces=("B", "A")),
+            P("1VC", 145, 487, 145, 48, "共通INV", ["01", ("02", 2), ("03", 2), ("04", 2)], faces=("A", "B")),
             P("1BR", 295, 487, 90, 48, "ブレーキ盤", ["01", "02"]),
             P("TDSN", 158, 594, 222, 48, "T/Dカー S/N制御盤", ["01-TDSN", "02-TDSN"], dashed=True),
             P("INV", 114, 720, 36, 32, "インバータ", dashed=True),
@@ -178,7 +184,62 @@ FLOORS = {
         "under": strand_bands,
         "legend": (590, 70, LEGEND_2F),
     },
+    "2次トーチ": {
+        "scale": 0.6,
+        "view": (0, 150),
+        "size": (1560, 800),
+        "rooms": [("2次トーチ電気室", [(110, 275), (1527, 275), (1527, 895), (110, 895)])],
+        "doors": [D(110, 522, (0, -1), (-1, 0), 92), *double_door(1256, 275, 1432, 275, (0, -1))],
+        "forbid": [(187, 873, 189, 17, 281, 858, False)],
+        "panels": [
+            P("1VF11", 236, 412, 182, 76, "1VF11", ["-1", "-2"]),
+            P("1VF12", 418, 412, 183, 76, "1VF12", ["-1", "-2"]),
+            P("1VF13", 601, 412, 183, 76, "1VF13", ["-1", "-2"]),
+            P("マーキングサーボアンプ", 784, 388, 76, 100, "マーキング\nサーボアンプ", dashed=True),
+            P("1MK-01", 860, 388, 190, 100, "1MK-01\nマーキング制御盤"),
+            P("TAG-2CP", 1050, 388, 187, 100, "TAG-2CP\n2次トーチ制御盤"),
+            P("1VF14", 228, 688, 183, 76, "1VF14", ["-2", "-1"]),
+            P("1VF15", 411, 688, 183, 76, "1VF15", ["-2", "-1"]),
+            P("1VF16", 594, 688, 183, 76, "1VF16", ["-2", "-1"]),
+            P("1VF17", 777, 688, 91, 76, "1VF17\nアライニング"),
+            P("1FB03", 868, 688, 114, 60, "1FB03\n4,5搬出送り"),
+            P("1MK-00", 985, 688, 191, 102, "1MK-00\nマーキング動力盤"),
+        ],
+    },
+    "LT-UT": {
+        "scale": 0.8,
+        "view": (200, 190),
+        "size": (1190, 740),
+        "rooms": [("LT-UT電気室", [(322, 212), (1260, 212), (1260, 905), (322, 905)])],
+        "room_label_at": (460, 350),  # 左上は盤と重なるため
+        "doors": [D(322, 277, (0, 1), (-1, 0), 93), *double_door(1260, 355, 1260, 563, (1, 0))],
+        "forbid": [(533, 879, 152, 23, 609, 864, False)],
+        # 盤名が元図に無い盤は「未記載n」とし、点線で描く
+        "panels": [
+            P("未記載1", 513, 236, 210, 76, "(盤名未記載)", dashed=True),
+            P("AC440V分電盤", 723, 236, 209, 76, "AC440V分電盤", dashed=True),
+            P("溶鋼台車制御盤", 932, 236, 209, 76, "No.1 RCC\n溶鋼台車制御盤", dashed=True),
+            P("トラバーサー関連", 361, 373, 76, 190, "トラバーサー\n関連", dashed=True),
+            P("ラウンドCC用トラバーサー", 361, 563, 76, 190, "No.1\nラウンドCC用\nトラバーサー", dashed=True),
+            P("未記載2", 1205, 617, 48, 132, "(盤名未記載)", dashed=True),
+            *[P(f"未記載{i + 3}", 533 + i * 133, 760, 133, 48, "(盤名未記載)", dashed=True) for i in range(4)],
+        ],
+    },
 }
+
+
+def scaled(f):
+    # 元図の座標のまま書いた階を、文字が小さくならない大きさに縮める
+    k = f.get("scale", 1)
+    s = lambda *v: [round(n * k, 1) for n in v]
+    return {**f,
+            "size": s(*f["size"]), "view": s(*f.get("view", (0, 0))),
+            "rooms": [(r, [s(*pt) for pt in pts]) for r, pts in f["rooms"]],
+            "doors": [(*s(hx, hy), al, sw, w * k) for hx, hy, al, sw, w in f["doors"]],
+            "labels": [(*s(x, y), t) for x, y, t in f.get("labels", [])],
+            "room_label_at": f.get("room_label_at") and s(*f["room_label_at"]),
+            "forbid": [(*s(*b[:6]), b[6]) for b in f.get("forbid", [])],
+            "panels": [{**p, **dict(zip("xywh", s(p["x"], p["y"], p["w"], p["h"])))} for p in f["panels"]]}
 
 
 def esc(s):
@@ -223,7 +284,7 @@ def render_panel(p):
                    if p["caption"] == "left"
                    else text("caption", x + w / 2, y - 4, caption))
     else:
-        rotate = h > w * 2.5
+        rotate = h >= w * 2.5
         lines = [p["label"].replace("\n", " ")] if rotate else p["label"].split("\n")
         cy = y + h / 2 - (len(lines) - 1) * 8
         out += [text("panel-label", x + w / 2, cy + i * 16, s, rotate, h if rotate else w) for i, s in enumerate(lines)]
@@ -242,17 +303,22 @@ def render_door(hx, hy, along, swing, w):
 
 def build(name, f):
     W, H = f["size"]
-    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">', STYLE]
+    VX, VY = f["view"]
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{VX:g} {VY:g} {W:g} {H:g}">', STYLE]
     for room, pts in f["rooms"]:
         pts_s = " ".join(f"{px},{py}" for px, py in pts)
         parts.append(f'<polygon class="wall" data-room="{room}" points="{pts_s}"/>')
         x0 = min(px for px, _ in pts)
         y0 = min(py for _, py in pts)
-        parts.append(text("room-label", x0 + 14 + (120 if name == "2F" else 0), y0 + 36, room))
+        lx, ly = f["room_label_at"] or (x0 + 14 + (120 if name == "2F" else 0), y0 + 36)
+        parts.append(text("room-label", lx, ly, room))
     parts += f.get("under", list)()
     parts += [render_door(*d) for d in f["doors"]]
     for x, y, s in f["labels"]:
         parts.append(text("door", x, y, s))
+    for x, y, w, h, lx, ly, rot in f["forbid"]:
+        parts.append(f'<rect class="forbid" x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}"/>')
+        parts.append(text("forbid-label", lx, ly, "禁止札置場", rotate=rot))
     parts += [render_panel(p) for p in f["panels"]]
     if "legend" in f:
         lx, ly, rows = f["legend"]
@@ -266,5 +332,5 @@ if __name__ == "__main__":
     for name, f in FLOORS.items():
         ids = [p["id"] for p in f["panels"]]
         assert len(ids) == len(set(ids)), f"{name}: 盤IDが重複"
-        build(name, f)
+        build(name, scaled(f))
     print("generated", list(FLOORS))
