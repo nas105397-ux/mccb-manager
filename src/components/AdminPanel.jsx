@@ -1,4 +1,4 @@
-// 管理画面。設備マスタ、電気室/区分、グループ、印刷設定、端末スリープ、ログ管理(履歴・DBバックアップ)をまとめて扱う。
+// 管理画面。設備マスタ、電気室/区分、グループ、印刷設定、電気室マップ、端末スリープ、ログ管理(履歴・DBバックアップ)をまとめて扱う。
 import { useState } from "react";
 import { useAdminPanelController } from "../hooks/useAdminPanelController";
 import { normalizeRequestPrintMode } from "../shared/printSettings";
@@ -12,6 +12,7 @@ import PrintModePanel from "./admin/PrintModePanel";
 import DatabaseBackupPanel from "./admin/DatabaseBackupPanel";
 import PrinterConnectionPanel from "./admin/PrinterConnectionPanel";
 import KioskSleepSettingsPanel from "./admin/KioskSleepSettingsPanel";
+import RoomMapSettingsPanel from "./admin/RoomMapSettingsPanel";
 import LogHistoryTable from "./admin/LogHistoryTable";
 
 export default function AdminPanel({
@@ -185,6 +186,11 @@ export default function AdminPanel({
             handlePrintStarPrinterTestPage={handlePrintStarPrinterTestPage}
           />
         </div>
+      </div>
+
+      <div className={UI_STYLES.sectionContainer}>
+        <h2 className={UI_STYLES.sectionTitle}>🗺️ 電気室マップ</h2>
+        <RoomMapSettingsPanel rooms={rooms} />
       </div>
 
       <div className={UI_STYLES.sectionContainer}>

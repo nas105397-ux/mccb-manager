@@ -971,6 +971,101 @@ app.patch("/api/admin/request-history", (req, res) => {
   }
 });
 
+// --- 電気室マップ ---
+// mode: "svg" = 同梱の簡略図(public/maps)、"image" = 管理画面から追加した画像・PDFの地図
+const ROOM_MAP_MODES = ["svg", "image"];
+const ROOM_MAP_MAX_BYTES = 20 * 1024 * 1024;
+const ROOM_MAP_DATA_URL = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/;
+
+const readRoomMapConfig = () => ({
+  mode: ROOM_MAP_MODES.includes(store.readCollection("roomMapSettings")?.mode)
+    ? store.readCollection("roomMapSettings").mode
+    : "svg",
+  maps: store.listRoomMaps(),
+});
+
+const cleanText = (value, max) => String(value ?? "").trim().slice(0, max);
+
+// 変更後の地図一覧とログを返す共通処理
+const sendRoomMapResult = (res, message) => {
+  const logs = appendLog(LOG_TYPES.SYSTEM, message);
+  const version = store.writeCollection("logs", logs);
+  res.json({ status: "success", ...readRoomMapConfig(), logs, version });
+};
+
+app.get("/api/room-maps", (req, res) => {
+  res.json(readRoomMapConfig());
+});
+
+app.get("/api/room-maps/:id/image", (req, res) => {
+  const image = store.readRoomMapImage(req.params.id);
+  if (!image) return res.status(404).end();
+  // 画像の差し替えは新しい id で登録するため、同じ id の中身は変わらない
+  res.set("Cache-Control", "private, max-age=86400").type(image.mime).send(Buffer.from(image.data));
+});
+
+app.put("/api/admin/room-map-settings", (req, res) => {
+  const mode = req.body?.mode;
+  if (!ROOM_MAP_MODES.includes(mode)) {
+    return res.status(400).json({ error: "地図の種類が不正です。" });
+  }
+  store.writeCollection("roomMapSettings", { mode });
+  sendRoomMapResult(
+    res,
+    `電気室マップの種類を「${mode === "svg" ? "簡略図" : "画像・PDF"}」に変更しました。`,
+  );
+});
+
+app.post("/api/admin/room-maps", (req, res) => {
+  const name = cleanText(req.body?.name, 100);
+  const room = cleanText(req.body?.room, 100);
+  const width = Number(req.body?.width);
+  const height = Number(req.body?.height);
+  const match = ROOM_MAP_DATA_URL.exec(String(req.body?.image ?? ""));
+  if (!name || !match) {
+    return res.status(400).json({ error: "地図の名前と画像(PNG/JPEG/WebP)が必要です。" });
+  }
+  if (![width, height].every((n) => Number.isInteger(n) && n > 0 && n <= 20000)) {
+    return res.status(400).json({ error: "地図の画像サイズが不正です。" });
+  }
+  const data = Buffer.from(match[2], "base64");
+  if (data.length > ROOM_MAP_MAX_BYTES) {
+    return res.status(413).json({ error: "地図の画像が大きすぎます(20MBまで)。" });
+  }
+  try {
+    store.createRoomMap({
+      id: `MAP-${crypto.randomUUID()}`,
+      name,
+      room,
+      width,
+      height,
+      mime: match[1],
+      data,
+    });
+    sendRoomMapResult(res, `電気室マップ「${name}」を追加しました。`);
+  } catch (error) {
+    console.error("電気室マップ追加失敗:", error);
+    res.status(500).json({ error: "電気室マップの追加に失敗しました" });
+  }
+});
+
+app.patch("/api/admin/room-maps/:id", (req, res) => {
+  const name = cleanText(req.body?.name, 100);
+  if (!name) return res.status(400).json({ error: "地図の名前を入力してください。" });
+  if (!store.updateRoomMap(req.params.id, { name, room: cleanText(req.body?.room, 100) })) {
+    return res.status(404).json({ error: "地図が見つかりません。" });
+  }
+  sendRoomMapResult(res, `電気室マップ「${name}」を変更しました。`);
+});
+
+app.delete("/api/admin/room-maps/:id", (req, res) => {
+  const map = store.listRoomMaps().find((m) => m.id === req.params.id);
+  if (!map || !store.deleteRoomMap(map.id)) {
+    return res.status(404).json({ error: "地図が見つかりません。" });
+  }
+  sendRoomMapResult(res, `電気室マップ「${map.name}」を削除しました。`);
+});
+
 /** キオスク画面スリープ設定の取得 */
 app.get("/api/admin/kiosk-sleep", (req, res) => {
   try {

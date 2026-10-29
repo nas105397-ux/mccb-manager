@@ -143,6 +143,17 @@ export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    -- 管理画面から追加した電気室マップ(画像)。DB に入れてバックアップ・復旧の対象にする。
+    CREATE TABLE IF NOT EXISTS room_maps (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      room TEXT NOT NULL DEFAULT '',
+      width INTEGER NOT NULL,
+      height INTEGER NOT NULL,
+      mime TEXT NOT NULL,
+      data BLOB NOT NULL
+    );
   `);
 
   const hasRows = () => {
@@ -546,6 +557,27 @@ export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
     return mccbs.length > 0 ? bumpVersion() : getVersion();
   };
 
+  const listRoomMaps = () =>
+    db.prepare("SELECT id, name, room, width, height FROM room_maps ORDER BY rowid").all();
+
+  const readRoomMapImage = (id) =>
+    db.prepare("SELECT mime, data FROM room_maps WHERE id = ?").get(id);
+
+  const createRoomMap = ({ id, name, room, width, height, mime, data }) => {
+    db.prepare(
+      "INSERT INTO room_maps (id, name, room, width, height, mime, data) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).run(id, name, room, width, height, mime, data);
+    return bumpVersion();
+  };
+
+  // 変更・削除した行があれば true
+  const updateRoomMap = (id, { name, room }) =>
+    db.prepare("UPDATE room_maps SET name = ?, room = ? WHERE id = ?").run(name, room, id)
+      .changes > 0;
+
+  const deleteRoomMap = (id) =>
+    db.prepare("DELETE FROM room_maps WHERE id = ?").run(id).changes > 0;
+
   if (seedDefaults && !hasRows()) {
     // 初回起動時だけ既定値を投入し、既存DBは変更しない。
     saveAll(defaults);
@@ -561,7 +593,12 @@ export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
     createBackup,
     getVersion,
     createMccb,
+    createRoomMap,
     deleteMccb,
+    deleteRoomMap,
+    listRoomMaps,
+    readRoomMapImage,
+    updateRoomMap,
     readAll,
     readCollection,
     readCollectionPage,
