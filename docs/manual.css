@@ -1,0 +1,29 @@
+/* 役割別の操作説明書（manual-*.html）共通の印刷向けスタイル */
+@page { size: A4; margin: 11mm 12mm 12mm; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif; color: #1f2937; line-height: 1.65; margin: 0 auto; max-width: 820px; padding: 12px; background: #fff; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+.who { display: inline-block; font-size: 13px; font-weight: 700; color: #fff; background: #2563eb; border-radius: 999px; padding: 2px 12px; }
+.lead { font-size: 13.5px; background: #eff6ff; border-left: 6px solid #3b82f6; padding: 10px 14px; margin: 12px 0 16px; border-radius: 4px; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 18px; font-size: 12.5px; font-weight: 700; }
+.flow span { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 9px; }
+.flow i { color: #94a3b8; font-style: normal; }
+h2.part { font-size: 20px; color: #fff; background: #334155; padding: 6px 12px; border-radius: 6px; margin: 26px 0 10px; break-after: avoid; }
+section.step { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; }
+section.step h3 { break-after: avoid; font-size: 17px; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+section.step h3 b { flex: none; width: 32px; height: 32px; border-radius: 8px; background: #2563eb; color: #fff; display: grid; place-items: center; font-size: 17px; }
+figure { margin: 6px 0 8px; break-inside: avoid; break-after: avoid; }
+img { display: block; max-width: 100%; max-height: 430px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 6px; }
+ol.marks { list-style: none; padding: 0; margin: 6px 0; font-size: 13.5px; }
+ol.marks li { break-inside: avoid; margin: 4px 0; padding-left: 32px; position: relative; }
+ol.marks li em { position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%; background: #dc2626; color: #fff; font-style: normal; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+p, ul { font-size: 13.5px; margin: 5px 0; }
+.warn, .tip, tr { break-inside: avoid; }
+.warn { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 7px; padding: 7px 11px; color: #991b1b; font-weight: 600; }
+.tip { background: #f0fdf4; border: 1px solid #86efac; border-radius: 7px; padding: 7px 11px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; break-inside: avoid; }
+th, td { border: 1px solid #d1d5db; padding: 5px 8px; text-align: left; }
+th { background: #f1f5f9; }
+td.box { width: 44px; text-align: center; }
+@media print { body { padding: 0; } a { color: inherit; text-decoration: none; } }
+.new-page { break-before: page; }

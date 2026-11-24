@@ -6,9 +6,9 @@ README は概要と入口に絞り、詳しい手順や構成情報はこの配�
 
 | 目的 | ドキュメント |
 | --- | --- |
-| 停電依頼を受けて設備を停電させる（一般作業者向け） | [停電依頼・停電操作 手順書](power-outage-request-user-manual.md) |
-| 修繕日・大修繕日にまとめて仮発行する（一般作業者向け） | [修繕日・大修繕日 仮発行手順書](maintenance-batch-request-user-manual.md) |
-| 作業完了後に送電へ戻す（一般作業者向け） | [送電・依頼解約 手順書](power-restoration-user-manual.md) |
+| 停電を依頼する（依頼者向け・画像入り） | [停電依頼のしかた](manual-requester.html)（[PDF](manual-requester.pdf)） |
+| 依頼を受けて停電・送電する（保全向け・画像入り） | [停電・送電操作のしかた](manual-maintenance.html)（[PDF](manual-maintenance.pdf)） |
+| 修繕日の依頼を仮発行する（画像入り） | [修繕日の仮依頼のしかた](manual-draft-request.html)（[PDF](manual-draft-request.pdf)） |
 | 日常操作、更新、バックアップ、困ったとき | [取扱説明・運用ガイド](operation-guide.md) |
 | アプリ、API、DB、同期処理の構成を確認する | [システム構成](system-architecture.md) |
 | 依頼発行時の子札割当ルールを確認する | [子札割当ロジック](card-assignment-logic.md) |
@@ -21,9 +21,7 @@ README は概要と入口に絞り、詳しい手順や構成情報はこの配�
 
 | 文書 | 役割 |
 | --- | --- |
-| `power-outage-request-user-manual.md` | 一般作業者向け。停電依頼を受けてから設備を停電中にするまでの通常手順をまとめます。印刷用に `power-outage-request-user-manual.html` も用意しています。 |
-| `maintenance-batch-request-user-manual.md` | 一般作業者向け。修繕日・大修繕日の依頼を事前に仮発行し、当日に一致する依頼だけを発行する手順をまとめます。 |
-| `power-restoration-user-manual.md` | 一般作業者向け。停電作業完了後に依頼を解約し、対象設備を送電状態へ戻すまでの手順をまとめます。 |
+| `manual-*.html` / `.pdf` | 役割別の画像入り操作説明書。共通スタイルは `manual.css`、画像の赤枠は `python scripts/annotateManualImages.py` で `images/manual/` に作り直します。PDF は HTML をブラウザで「PDFに保存」で作ります。 |
 | `operation-guide.md` | 操作者・保守担当者向け。画面操作、確認コマンド、バックアップ、復旧、更新、トラブル確認をまとめます。 |
 | `system-architecture.md` | 開発者・保守担当者向け。Web アプリ、API、SQLite、同期、停電依頼処理の流れをまとめます。 |
 | `card-assignment-logic.md` | 開発者・保守担当者向け。依頼発行時にどの札のどの子札を確保するか、ダミー札の扱い、仮発行との関係をまとめます。 |

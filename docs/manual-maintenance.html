@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>停電・送電操作のしかた（保全用）</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<span class="who">停電作業者（保全）向け</span>
+<h1>停電・送電操作のしかた</h1>
+<p class="lead">依頼者から依頼表を受け取ってから、<b>停電 → 作業終了 → 送電</b> までの手順です。<br>
+<b>画面の操作は、必ず現場で実際に停電・送電した「あと」に行います。</b></p>
+
+<div class="flow"><span>依頼を確認</span><i>→</i><span>禁止札を持ち出す</span><i>→</i><span>場所を探す</span><i>→</i><span>現場で停電</span><i>→</i><span>画面で停電中に</span></div>
+<div class="flow"><span>依頼表と子札を受け取る</span><i>→</i><span>依頼を解約</span><i>→</i><span>現場で送電</span><i>→</i><span>画面で送電中に</span></div>
+
+<h2 class="part">A. 停電するとき</h2>
+
+<section class="step">
+  <h3><b>1</b>依頼を確認する</h3>
+  <figure><img src="images/manual/m1-request-list.png" alt="依頼一覧の進行中"></figure>
+  <ol class="marks">
+    <li><em>1</em>依頼者から依頼表を受け取り、画面の上の <b>「依頼一覧」</b> を押します。</li>
+    <li><em>2</em><b>進行中</b> に、依頼表と同じ <b>作業名・作業者</b> の依頼があることを確認します。</li>
+    <li><em>3</em>対象の設備と <b>子札番号</b>（例: 33KV受電 VCB No.1）を依頼表と見比べます。停電前は「🟢 送電中 (未対応)」と出ます。</li>
+  </ol>
+  <p class="tip">依頼者が自分で発行できないときは、「停電依頼のしかた（依頼者用）」の手順で保全が代わりに発行します。</p>
+</section>
+
+<section class="step">
+  <h3><b>2</b>禁止札を持ち出す</h3>
+  <ul>
+    <li>依頼表を持って <b>禁止札掛け</b> へ行き、依頼表に書かれた <b>設備名と子札番号</b> の札を取ります。</li>
+    <li>札と依頼表の名前が同じことを <b>指差し・声出し</b> で確認します。</li>
+  </ul>
+  <p class="warn">⚠ 似た名前の設備に注意。わからないときは自分で判断せず、依頼者・責任者に聞きます。</p>
+</section>
+
+<section class="step">
+  <h3><b>3</b>設備をさがして、場所を確かめる</h3>
+  <figure><img src="images/manual/m2-find-card.png" alt="禁止札操作画面で設備を検索"></figure>
+  <ol class="marks">
+    <li><em>1</em><b>「禁止札操作画面」</b> の検索欄に、依頼表の設備名を入れます。</li>
+    <li><em>2</em>オレンジの <b>「依頼発行中」</b> が付いた設備を押します。</li>
+  </ol>
+  <figure><img src="images/manual/m3-control-modal.png" alt="設備の操作画面"></figure>
+  <ol class="marks">
+    <li><em>1</em>場所がわからないときは <b>「📍 場所を探す」</b> を押します。</li>
+  </ol>
+  <figure><img src="images/manual/m4-room-map.png" alt="電気室の地図"></figure>
+  <ol class="marks">
+    <li><em>1</em><b>赤くなっている盤</b> が停電する設備です。左上にも盤の名前が出ます。</li>
+    <li><em>2</em>赤い線は <b>禁止札置場</b> です。見終わったら「操作画面に戻る」を押します。</li>
+  </ol>
+</section>
+
+<section class="step">
+  <h3><b>4</b>現場で停電する</h3>
+  <ul>
+    <li>現場の設備の名前が、依頼表と同じことを確認します。</li>
+    <li>決められた安全手順で <b>実際に設備を停電</b> し、禁止札を掛けます。</li>
+  </ul>
+  <p class="warn">⚠ 画面を操作しても、現場の設備は止まりません。必ず現場で停電します。</p>
+</section>
+
+<section class="step">
+  <h3><b>5</b>画面で「停電中」にする</h3>
+  <figure><img src="images/manual/m3-control-modal.png" alt="停電にするボタン"></figure>
+  <ol class="marks">
+    <li><em>2</em>今の状態が <b>🟢 送電中（通常運用）</b> であることを確認します。</li>
+    <li><em>3</em>赤い <b>「停電にする」</b> を押します。</li>
+  </ol>
+  <figure><img src="images/manual/m5-powered-off.png" alt="停電中になった状態"></figure>
+  <ol class="marks">
+    <li><em>1</em>今の状態が <b>🔴 停電中（操作禁止）</b> に変われば完了です。依頼者に「停電しました」と伝えます。</li>
+  </ol>
+</section>
+
+<h2 class="part">B. 作業が終わって送電するとき</h2>
+
+<section class="step">
+  <h3><b>6</b>依頼表と子札を受け取り、依頼を解約する</h3>
+  <figure><img src="images/manual/m6-cancel-request.png" alt="依頼一覧で解約"></figure>
+  <ol class="marks">
+    <li><em>1</em>依頼者から依頼表と子札を受け取り、「依頼一覧」の <b>設備名・子札番号</b> と手元の子札が同じか確認します。</li>
+    <li><em>2</em>全部同じなら <b>「解約・作業完了 (札解放)」</b> を押します。進行中から依頼が消えます。</li>
+  </ol>
+  <p class="warn">⚠ 子札が足りない・番号が違うときは、解約も送電もせず責任者に確認します。</p>
+</section>
+
+<section class="step">
+  <h3><b>7</b>「送電可能」を確認して、現場で送電する</h3>
+  <figure><img src="images/manual/m7-returned-card.png" alt="送電可能の設備"></figure>
+  <ol class="marks">
+    <li><em>1</em>「禁止札操作画面」で設備名を検索し、青い <b>「✅ 送電可能」</b> と <b>子札: 0 枚</b> を確認します。</li>
+  </ol>
+  <ul>
+    <li>禁止札掛けに、その設備の <b>子札5枚がすべて戻っている</b> ことを確認します。</li>
+    <li>決められた安全手順で <b>実際に設備を送電</b> します。</li>
+  </ul>
+</section>
+
+<section class="step">
+  <h3><b>8</b>画面で「送電中」にする</h3>
+  <figure><img src="images/manual/m8-restore-modal.png" alt="送電にするボタン"></figure>
+  <ol class="marks">
+    <li><em>1</em>設備を押し、今の状態が <b>🔴 停電中（操作禁止）</b> であることを確認します。</li>
+    <li><em>2</em>緑の <b>「送電にする」</b> を押します。</li>
+  </ol>
+  <figure><img src="images/manual/m9-restored.png" alt="送電中に戻った状態"></figure>
+  <ol class="marks">
+    <li><em>1</em>上の数字で <b>停電の台数が減った</b> ことを確認します。</li>
+    <li><em>2</em>設備が緑の <b>「送電中」</b> に戻れば完了です。</li>
+  </ol>
+  <p class="tip">子札が戻っていないと「送電にする」は灰色で押せません。依頼一覧で解約できているか確認します。</p>
+</section>
+
+<h2 class="part new-page">C. まれな対応</h2>
+<p>ふだんは A・B だけで足ります。次のようなときだけ使います。どれも <b>「依頼一覧」</b> から操作します。</p>
+<table>
+  <tr><th>こんなとき</th><th>使うボタン</th><th>札（子札）は</th></tr>
+  <tr><td>作業を中断して、試運転などで一度送電したい</td><td>一時返却 → 再貸出</td><td>この依頼のために <b>確保したまま</b></td></tr>
+  <tr><td>一部の設備だけ先に作業が終わった</td><td>札を一部返却</td><td><b>手放す</b>（他の作業者が使える）</td></tr>
+  <tr><td>作業者が変わった・設備を足したい・減らしたい</td><td>編集</td><td>足した設備は空き札を確保、外した設備は返却</td></tr>
+  <tr><td>依頼表をなくした・汚れた</td><td>依頼表を印刷</td><td>変わらない</td></tr>
+  <tr><td>前と同じ作業をもう一度依頼したい</td><td>履歴 → コピーして発行</td><td>新しい依頼として確保</td></tr>
+</table>
+
+<section class="step">
+  <h3><b>C1</b>一時返却・再貸出（作業を一時中断するとき）</h3>
+  <figure><img src="images/manual/x1-temp-return.png" alt="一時返却と再貸出"></figure>
+  <ol class="marks">
+    <li><em>1</em>子札が戻ってきた設備の <b>「一時返却」</b> を押します。</li>
+    <li><em>2</em>「一時返却中」の表示に変わります。依頼は続いたままで、札もこの依頼のために取っておかれます。</li>
+    <li><em>3</em>作業を再開するときは、子札を貸し出してから <b>「再貸出」</b> を押します。「貸出中」に戻ります。</li>
+  </ol>
+  <p class="tip">一時返却すると、その設備の子札が0枚になり、B-7・B-8 と同じ手順で送電できます。再開するときは、再貸出 → 現場で停電 → 画面で「停電にする」の順に行います。</p>
+  <p class="warn">⚠ 「一時返却」は子札が手元に戻ってから押します。子札が現場にあるのに押さないでください。</p>
+</section>
+
+<section class="step">
+  <h3><b>C2</b>札を一部返却（一部の設備だけ先に終わったとき）</h3>
+  <figure><img src="images/manual/x2-partial-return.png" alt="札を一部返却"></figure>
+  <ol class="marks">
+    <li><em>1</em>依頼の <b>「札を一部返却」</b> を押します。</li>
+    <li><em>2</em>作業が終わった設備に <b>チェック ☑</b> を入れます。子札がそろっていることを確認してから選びます。</li>
+    <li><em>3</em><b>「選択設備を返却」</b> を押し、確認が出たら OK を押します。</li>
+  </ol>
+  <p>返却した設備は依頼から外れます。その設備は B-7・B-8 と同じ手順で送電します。残りの設備はそのまま作業を続けます。</p>
+  <p class="warn">⚠ 最後の1台は一部返却できません。全部終わったら B-6 の「解約・作業完了」を使います。中断するだけなら C1 の一時返却を使います。</p>
+</section>
+
+<section class="step">
+  <h3><b>C3</b>編集（作業者・作業内容・設備を変えるとき）</h3>
+  <figure><img src="images/manual/x3-edit.png" alt="依頼の編集"></figure>
+  <ol class="marks">
+    <li><em>1</em>依頼の <b>「編集」</b> を押します。名前と作業内容は、そのまま書き直せます。</li>
+    <li><em>2</em>設備を足すときはチェックを入れ、減らすときはチェックを外します。</li>
+    <li><em>3</em><b>「保存する」</b> を押します。</li>
+  </ol>
+  <ul>
+    <li>足した設備には、その時点で空いている子札が割り当てられます。<b>依頼表を印刷し直して</b>、子札番号を確認します。</li>
+    <li>チェックを外した設備は、確認のあと札を返却して依頼から外します（C2 と同じ扱い）。</li>
+    <li>作業責任者名を変えると、子札の使用者名も一緒に変わります。</li>
+  </ul>
+</section>
+
+<section class="step">
+  <h3><b>C4</b>依頼表をもう一度印刷する</h3>
+  <figure><img src="images/manual/x4-reprint.png" alt="依頼表を印刷"></figure>
+  <ol class="marks">
+    <li><em>1</em><b>「依頼表を印刷」</b> を押すと、今の内容で依頼表が出ます。編集したあとも、このボタンで印刷し直します。</li>
+  </ol>
+</section>
+
+<section class="step">
+  <h3><b>C5</b>前と同じ依頼をもう一度出す</h3>
+  <figure><img src="images/manual/x5-history-copy.png" alt="履歴からコピーして発行"></figure>
+  <ol class="marks">
+    <li><em>1</em>「依頼一覧」の <b>「履歴」</b> を押します。</li>
+    <li><em>2</em>同じ作業の <b>「コピーして発行」</b> を押すと、名前・作業・設備が入った依頼画面が開きます。内容を確かめて、ふつうどおり発行します。</li>
+  </ol>
+</section>
+
+<section class="step">
+  <h3><b>✓</b>チェックリスト</h3>
+  <table>
+    <tr><th>確認すること</th><th>✓</th></tr>
+    <tr><td>依頼表・禁止札・現場の設備名が同じ</td><td class="box">□</td></tr>
+    <tr><td>現場で停電してから、画面を「停電中」にした</td><td class="box">□</td></tr>
+    <tr><td>依頼表と子札の番号を照合してから解約した</td><td class="box">□</td></tr>
+    <tr><td>子札5枚がそろっていることを確認した</td><td class="box">□</td></tr>
+    <tr><td>現場で送電してから、画面を「送電中」にした</td><td class="box">□</td></tr>
+  </table>
+</section>
+</body>
+</html>
