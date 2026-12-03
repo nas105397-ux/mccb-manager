@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理者モードの使いかた</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<span class="who">管理担当者 向け</span>
+<h1>管理者モードの使いかた</h1>
+<p class="lead">設備の登録・変更、電気室と区分、設備グループ、印刷、地図、表示端末、ログとバックアップの設定のしかたです。<br>
+<b>管理者モードは、決められた担当者だけが使います。</b> ふだんの停電・送電の操作には使いません。</p>
+
+<div class="flow"><span>モードを押してパスワード</span><i>→</i><span>管理画面で設定</span><i>→</i><span>終わったらモードを押して戻す</span></div>
+
+<h2 class="part">A. 管理者モードに入る・出る</h2>
+
+<section class="step">
+  <h3><b>1</b>管理者モードに入る</h3>
+  <figure><img src="images/manual/a1-enter-admin.png" alt="モード: ユーザー ボタン"></figure>
+  <ol class="marks">
+    <li><em>1</em>右上の <b>「モード: ユーザー」</b> を押し、管理者パスワードを入れて OK を押します。</li>
+  </ol>
+  <figure><img src="images/manual/a2-admin-tab.png" alt="管理画面タブとモード: 管理者"></figure>
+  <ol class="marks">
+    <li><em>1</em>上に <b>「管理画面」</b> が出て、管理画面が開きます。</li>
+    <li><em>2</em>右上が <b>「モード: 管理者」</b> に変わります。終わったら、ここをもう一度押して <b>ユーザーに戻します</b>。</li>
+  </ol>
+  <p class="tip">パスワードは管理担当者に確認してください。変え方は README の「利用画面」にあります。サーバーを再起動したときは、もう一度入り直します。</p>
+</section>
+
+<h2 class="part">B. 管理画面の設定</h2>
+
+<section class="step" style="break-inside: avoid">
+  <h3><b>2</b>設備を登録する</h3>
+  <figure><img src="images/manual/a3-equipment.png" alt="設備の新規登録"></figure>
+  <ol class="marks">
+    <li><em>1</em>1台ずつ足すときは、<b>電気室・区分・設備名称</b> を入れて <b>「新規追加」</b> を押します。</li>
+    <li><em>2</em><b>CSV から取り込み</b> は、今の設備データを <b>全部消して CSV の内容に置き換えます</b>。</li>
+    <li><em>3</em><b>CSV エクスポート</b> で、今の設備データを CSV に保存できます。</li>
+  </ol>
+  <p class="warn">⚠ CSV を取り込む前に、必ず <b>エクスポートで控えを取り</b>、DB バックアップ（手順 8）も作ってください。CSV の電気室・区分は、先にマスター（手順 3）に登録しておきます。</p>
+</section>
+
+<section class="step">
+  <h3><b>3</b>電気室と区分を直す</h3>
+  <figure><img src="images/manual/a4-master.png" alt="電気室・区分マスター"></figure>
+  <ol class="marks">
+    <li><em>1</em><b>電気室</b>: 下の欄に名前を入れて「＋追加」。名前を変えるときは「編集」、いらないときは「削除」。</li>
+    <li><em>2</em><b>区分</b>: 電気室と同じように追加・編集・削除します。右の色を選ぶと、カードの区分ラベルの色が変わります。</li>
+  </ol>
+</section>
+
+<section class="step">
+  <h3><b>4</b>設備グループを作る</h3>
+  <figure><img src="images/manual/a5-groups.png" alt="設備グループ"></figure>
+  <p>設備グループは、依頼発行の画面で <b>よく一緒に止める設備をまとめて選ぶ</b> ためのボタンです。</p>
+  <ol class="marks">
+    <li><em>1</em>グループ名を入れて <b>「作成」</b> を押します。</li>
+    <li><em>2</em>一覧からグループを押して選びます。名前を変えるときは「編集」、いらないときは「削除」。</li>
+    <li><em>3</em>右に設備の一覧が出るので、グループに入れる設備に <b>チェック</b> を入れます。</li>
+  </ol>
+</section>
+
+<section class="step">
+  <h3><b>5</b>依頼表の印刷のしかたを決める</h3>
+  <figure><img src="images/manual/a6-print.png" alt="印刷設定"></figure>
+  <ol class="marks">
+    <li><em>1</em><b>レシート印刷</b>（スター精密のプリンター）・<b>ブラウザ印刷</b>・<b>印刷なし</b> から選びます。この設定は <b>その端末だけ</b> に保存されるので、端末ごとに選びます。</li>
+    <li><em>2</em>レシート印刷のときは <b>「プリンター接続」</b> で USB のプリンターを選び、<b>「テスト印刷」</b> で出るか確かめます。</li>
+  </ol>
+</section>
+
+<section class="step">
+  <h3><b>6</b>電気室マップを設定する</h3>
+  <figure><img src="images/manual/a7-room-map.png" alt="電気室マップ"></figure>
+  <ol class="marks">
+    <li><em>1</em>地図の種類を選びます。<b>簡略図</b> はこのアプリに入っている図、<b>画像・PDF</b> は自分で追加した図面です。</li>
+    <li><em>2</em>図面を使うときは、電気室を選んで <b>「＋ 画像・PDFを追加」</b> を押します。PDF は1ページが1枚の地図になります。</li>
+  </ol>
+  <p>盤の場所の登録は、禁止札操作画面から行います（手順 10）。</p>
+</section>
+
+<section class="step">
+  <h3><b>7</b>現場の画面を消す時間を決める</h3>
+  <figure><img src="images/manual/a8-kiosk-sleep.png" alt="表示端末 画面スリープ設定"></figure>
+  <ol class="marks">
+    <li><em>1</em><b>スリープ方式</b> を選びます（スリープしない／無操作時のみ／時間帯のみ／無操作＋時間帯）。あわせて、消すまでの分数や消す時間帯を決めます。</li>
+    <li><em>2</em>工事中など消したくない日は <b>「スリープしない期間」</b>、長い休みは <b>「終日スリープ期間」</b> に日付を入れて「期間を追加」。期間のほうが優先されます。</li>
+    <li><em>3</em><b>「スリープ設定を保存」</b> を押します。1分ほどで現場の画面に反映されます。</li>
+  </ol>
+</section>
+
+<section class="step">
+  <h3><b>8</b>履歴・ログとバックアップ</h3>
+  <figure><img src="images/manual/a9-logs.png" alt="ログ管理"></figure>
+  <ol class="marks">
+    <li><em>1</em>終わった依頼の <b>履歴を残す件数</b> を選べます。「依頼履歴全クリア」は履歴を全部消します。</li>
+    <li><em>2</em><b>「DBバックアップ作成」</b> で、今のデータを保存します。最新10件が残ります。</li>
+    <li><em>3</em>戻したいときは、バックアップを選んで <b>「選択バックアップからDB復旧」</b> を押します。戻す前の状態も自動でバックアップされます。</li>
+    <li><em>4</em><b>システム操作ログ</b> で、だれがいつ何をしたかの記録を見られます。</li>
+  </ol>
+  <p class="warn">⚠ 「全クリア」「ログ履歴クリア」「DB復旧」は元に戻せません。押す前に DB バックアップを作ってください。</p>
+</section>
+
+<h2 class="part new-page">C. 禁止札操作画面でできること</h2>
+<p>管理者モードのまま <b>「禁止札操作画面」</b> で設備のカードを押すと、ふつうの操作に加えて次の操作ができます。</p>
+
+<section class="step">
+  <h3><b>9</b>設備の名前・電気室・区分を直す、削除する</h3>
+  <figure><img src="images/manual/a10-modal-admin.png" alt="管理者用 マスタ情報直接編集"></figure>
+  <ol class="marks">
+    <li><em>1</em>操作画面のいちばん下の <b>「管理者用：マスタ情報直接編集」</b> で、電気室・区分・設備名称を直します。</li>
+    <li><em>2</em><b>「マスタ変更内容を保存」</b> を押して保存します。</li>
+    <li><em>3</em>もう使わない設備は <b>「設備マスタを完全削除」</b> で消します。元に戻せません。</li>
+  </ol>
+</section>
+
+<section class="step">
+  <h3><b>10</b>地図に盤の場所を登録する</h3>
+  <figure><img src="images/manual/a11-map-register.png" alt="地図で場所を登録"></figure>
+  <ol class="marks">
+    <li><em>1</em>設備の操作画面で <b>「📍 場所を探す」</b> を押して地図を開きます。簡略図では、その設備がある <b>盤（区切り）を押して</b> 選びます。画像・PDF の地図では、盤を <b>ドラッグで囲み</b>、盤名を入れます。</li>
+    <li><em>2</em><b>「この位置に登録」</b> を押します。まちがえたときは「登録解除」で消せます。</li>
+  </ol>
+</section>
+
+<section class="step">
+  <h3><b>✓</b>チェックリスト</h3>
+  <table>
+    <tr><th>確認すること</th><th>✓</th></tr>
+    <tr><td>CSV 取り込み・DB 復旧・クリアの前に、DB バックアップを作った</td><td class="box">□</td></tr>
+    <tr><td>設定を変えたあと、禁止札操作画面や依頼発行の画面で見え方を確かめた</td><td class="box">□</td></tr>
+    <tr><td>終わったら「モード: 管理者」を押して、ユーザーに戻した</td><td class="box">□</td></tr>
+  </table>
+</section>
+</body>
+</html>
