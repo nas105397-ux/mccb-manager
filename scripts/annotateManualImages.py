@@ -14,8 +14,8 @@ SPECS = {
         (195, 64, 505, 110, 1), (195, 142, 505, 189, 2), (195, 441, 505, 483, 3),
         (205, 498, 496, 547, 4), (584, 0, 1231, 332, 5), (195, 759, 505, 808, 6)], (150, 0, 1280, 900)),
     "r3-draft-save.png": ("manual/request-issue-buttons.png", [(195, 813, 505, 862, 1)], (150, 0, 1280, 900)),
-    "m1-request-list.png": ("power-restoration/send-request-list.png", [
-        (504, 28, 640, 70, 1), (220, 212, 715, 286, 2), (222, 348, 1218, 404, 3)], (157, 0, 1283, 450)),
+    "m1-request-list.png": ("power-outage-request/actual-request-list.png", [
+        (504, 28, 655, 70, 1), (214, 210, 735, 280, 2), (222, 340, 1218, 396, 3)], (157, 0, 1283, 450)),
     "m2-find-card.png": ("power-outage-request/actual-operation-requested.png", [
         (193, 174, 1044, 220, 1), (176, 254, 438, 438, 2)], (157, 0, 1283, 460)),
     "m3-control-modal.png": ("power-outage-request/actual-operation-requested-modal.png", [
