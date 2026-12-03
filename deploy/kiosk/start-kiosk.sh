@@ -3,6 +3,8 @@ set -euo pipefail
 
 APP_URL="${APP_URL:-https://localhost}"
 KIOSK_MODE="${KIOSK_MODE:-dual}"
+# 0 にすると操作画面をキオスク(全画面固定)ではなく、通常の最大化ウィンドウで開く。
+MAIN_KIOSK="${MAIN_KIOSK:-1}"
 MAIN_GEOMETRY="${MAIN_GEOMETRY:-1920x1080+0+0}"
 DASHBOARD_GEOMETRY="${DASHBOARD_GEOMETRY:-3840x2160+1920+0}"
 CHROMIUM_BIN="${CHROMIUM_BIN:-}"
@@ -393,6 +395,11 @@ BASE_CHROMIUM_FLAGS=(
   --password-store=basic
 )
 
+MAIN_WINDOW_FLAG="--kiosk"
+if [ "$MAIN_KIOSK" = "0" ]; then
+  MAIN_WINDOW_FLAG="--start-maximized"
+fi
+
 GPU_CHROMIUM_FLAGS=()
 if [ "$ENABLE_GPU_TUNING" = "1" ]; then
   GPU_CHROMIUM_FLAGS=(
@@ -409,7 +416,7 @@ fi
   --user-data-dir="$MAIN_PROFILE_DIR" \
   --force-device-scale-factor="$MAIN_SCALE" \
   --new-window \
-  --kiosk \
+  "$MAIN_WINDOW_FLAG" \
   --noerrdialogs \
   --disable-infobars \
   --disable-session-crashed-bubble \

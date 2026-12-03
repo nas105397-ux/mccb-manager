@@ -40,7 +40,7 @@ sudo nano /etc/mccb-manager.env
 ## 導入の入口
 
 標準手順は、Windows PC から Raspberry Pi へ SSH でデプロイする方法です。
-Pi の役割（サーバーのみ / サーバー + kiosk / kiosk のみ）を選んで導入します。
+Pi の役割（サーバーのみ / サーバー + kiosk / kiosk のみ / 通常操作のみ）を選んで導入します。
 
 導入・設定の詳細:
 

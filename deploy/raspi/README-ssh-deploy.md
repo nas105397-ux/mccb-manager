@@ -164,6 +164,16 @@ kiosk のみ（このPiにはサーバーを構築せず、別のPiのサーバ�
 
 対話モードでクリック実行する場合は、「Pi の役割」の質問で `3) kiosk のみ` を選ぶと、同じ設定を対話形式で行えます。
 
+### 通常操作のみ（キオスクではなく通常ウィンドウで操作画面を開く）
+
+kiosk のみと同じくサーバーは構築せず、メインPiへ接続します。違いは、操作画面（`/#/`）を全画面固定のキオスクではなく、最大化した通常の Chromium ウィンドウで開くことです。ダッシュボード（2画面目）は開きません。
+
+```powershell
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.122 -BootstrapLite -NormalWindow -KioskHost 192.168.40.111
+```
+
+対話モードでは「Pi の役割」で `4) 通常操作のみ` を選びます。既存の Pi をあとから切り替える場合は、`~/.config/mccb-kiosk/kiosk.env` に `MAIN_KIOSK=0`（キオスクに戻すなら `1`）を書いて `systemctl --user restart mccb-kiosk.service` を実行します。
+
 2 LAN構成での現場Pi配置例は [Raspberry Pi OA LAN 接続設定案](../../docs/raspberry-pi-oalan-settings.md) を参照してください。
 
 ## LAN固定IPを設定する
