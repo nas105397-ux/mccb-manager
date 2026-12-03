@@ -76,6 +76,19 @@ fi
 mkdir -p data/backups
 
 NODE_BIN="$(command -v node)"
+
+# 管理者パスワード: 未設定なら1回だけランダムに作る。systemctl edit で設定済みならそれを使う。
+ADMIN_ENV_FILE=/etc/mccb-manager.env
+if ! sudo test -f "$ADMIN_ENV_FILE" && \
+  ! systemctl show mccb-manager -p Environment 2>/dev/null | grep -q "MCCB_ADMIN_PASSWORD="; then
+  ADMIN_PASSWORD="$("$NODE_BIN" -e "console.log(require('crypto').randomBytes(9).toString('base64url'))")"
+  echo "MCCB_ADMIN_PASSWORD=$ADMIN_PASSWORD" | sudo tee "$ADMIN_ENV_FILE" >/dev/null
+  sudo chmod 600 "$ADMIN_ENV_FILE"
+  echo "=================================================="
+  echo " 管理者パスワードを作成しました: $ADMIN_PASSWORD"
+  echo " 控えておいてください。変更は sudo nano $ADMIN_ENV_FILE"
+  echo "=================================================="
+fi
 sudo tee /etc/systemd/system/mccb-manager.service >/dev/null <<SERVICE
 [Unit]
 Description=MCCB Manager app server
@@ -88,6 +101,7 @@ WorkingDirectory=$APP_DIR
 Environment=NODE_ENV=production
 Environment=HOST=127.0.0.1
 Environment=PORT=5000
+EnvironmentFile=-$ADMIN_ENV_FILE
 ExecStart=$NODE_BIN $APP_DIR/server.js
 Restart=always
 RestartSec=5

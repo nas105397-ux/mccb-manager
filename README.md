@@ -21,18 +21,17 @@ https://<Raspberry PiのIP>/#/
 
 例: `https://192.168.40.111/#/`
 
-管理者モードの初期パスワードは `admin` です。本番運用前に、Raspberry Pi でサーバーの環境変数 `MCCB_ADMIN_PASSWORD` を設定して変更してください。
+管理者モードのパスワードは、Raspberry Pi へ初めてデプロイしたときにランダムに作られ、デプロイの出力に1回だけ表示されます。控えておいてください。本番（`NODE_ENV=production`）では、パスワードが未設定または `admin` のままだとサーバーは起動しません。開発用の `npm start` では `admin` で入れます。
+
+パスワードを変えるときは、Raspberry Pi で次のファイルの `MCCB_ADMIN_PASSWORD=` の行を書き換え、`sudo systemctl restart mccb-manager` で反映します。
 
 ```bash
-sudo systemctl edit mccb-manager
+sudo nano /etc/mccb-manager.env
 ```
 
-開いたファイルに次を書いて保存し、`sudo systemctl restart mccb-manager` で反映します。
+以前の手順（`sudo systemctl edit mccb-manager`）で設定済みの場合は、そのパスワードがそのまま使われます。
 
-```ini
-[Service]
-Environment=MCCB_ADMIN_PASSWORD=<新しいパスワード>
-```
+パスワードを5回続けて間違えると、その端末からは5分間ログインできなくなります。
 
 パスワードはサーバー側で照合し、管理画面の書き込み操作（設備の登録・削除、CSV 取込、DB 復旧など）は管理者モードに入った端末からだけ受け付けます。サーバーを再起動したときは、管理者モードに入り直してください。
 

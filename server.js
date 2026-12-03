@@ -37,6 +37,8 @@ import {
 } from "./server/requestAssignmentService.js";
 
 const app = express();
+// nginx(同じ端末)経由で受けるので、req.ip を X-Forwarded-For の接続元にする
+app.set("trust proxy", "loopback");
 
 // MCCB Manager の本番サーバー入口。
 // 静的配信、SQLite 永続化、API ルート、依頼発行時の子札予約をまとめる。
@@ -59,6 +61,13 @@ const AUTO_BACKUP_INTERVAL_MS = Number(
   process.env.MCCB_AUTO_BACKUP_INTERVAL_MS || 24 * 60 * 60 * 1000,
 );
 const ADMIN_PASSWORD = process.env.MCCB_ADMIN_PASSWORD || "admin";
+// 本番で初期パスワードのまま動くと、LAN の誰でも管理者になれるため起動させない。
+if (process.env.NODE_ENV === "production" && ADMIN_PASSWORD === "admin") {
+  console.error(
+    "MCCB_ADMIN_PASSWORD が未設定か初期値(admin)です。/etc/mccb-manager.env に設定してください。",
+  );
+  process.exit(1);
+}
 const ADMIN_COOKIE = "mccb_admin";
 const WAL_CHECKPOINT_INTERVAL_MS = Number(
   process.env.MCCB_WAL_CHECKPOINT_INTERVAL_MS || 10 * 60 * 1000,
@@ -450,10 +459,26 @@ function requireAdmin(req, res, next) {
   res.status(401).json({ error: "管理者ログインが必要です。管理者モードに入り直してください。" });
 }
 
+// 総当たり対策: 同じ端末で続けて間違えたら、しばらくログインを受け付けない。
+// shortcut: 失敗記録はメモリだけで持つ。LAN 内の少数端末向けで、外部公開するなら専用の仕組みに替える。
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_LOCK_MS = 5 * 60 * 1000;
+const loginFailures = new Map();
+
 app.post("/api/admin/login", (req, res) => {
+  const now = Date.now();
+  const failure = loginFailures.get(req.ip);
+  if (failure && now - failure.at > LOGIN_LOCK_MS) loginFailures.delete(req.ip);
+  else if (failure?.count >= LOGIN_MAX_FAILURES) {
+    return res.status(429).json({
+      error: "パスワードを続けて間違えたため、5分ほど待ってからもう一度入れてください。",
+    });
+  }
   if (!isAdminPassword(req.body?.password)) {
+    loginFailures.set(req.ip, { count: (loginFailures.get(req.ip)?.count ?? 0) + 1, at: now });
     return res.status(401).json({ error: "パスワードが正しくありません。" });
   }
+  loginFailures.delete(req.ip);
   const token = crypto.randomUUID();
   adminSessions.add(token);
   res.cookie(ADMIN_COOKIE, token, { httpOnly: true, sameSite: "strict", path: "/api" });
