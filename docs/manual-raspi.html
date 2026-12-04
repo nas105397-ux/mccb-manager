@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raspberry Pi の導入・更新・設定のしかた</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<span class="who">保守担当者 向け</span>
+<h1>Raspberry Pi の導入・更新・設定のしかた</h1>
+<p class="lead">Raspberry Pi（以下 Pi）を新しく用意するとき、アプリを更新するとき、画面やネットワークの設定を変えるときの手順です。<br>
+作業は <b>Windows PC</b> から行い、Pi へは SSH でつなぎます。コマンドは枠の中をそのまま打ちます。<code>&lt; &gt;</code> の部分は、下の記録表の値に置き換えます。</p>
+
+<div class="flow"><span>記録表に書く</span><i>→</i><span>SDカードに OS を書く</span><i>→</i><span>PC の準備</span><i>→</i><span>初回デプロイ</span><i>→</i><span>確認・仕上げ</span></div>
+
+<section class="step">
+  <h3><b>0</b>作業前に記録表を書く</h3>
+  <p>決めた値を書いておき、Pi のそばに保管します。<b>パスワードはここに書かず</b>、決められた場所で管理します。</p>
+  <table>
+    <tr><th>項目</th><th>例</th><th>この Pi の値</th></tr>
+    <tr><td>Pi の役割</td><td>サーバー + kiosk</td><td class="fill"></td></tr>
+    <tr><td>ユーザー名</td><td>pi</td><td class="fill"></td></tr>
+    <tr><td>IP アドレス / マスク</td><td>192.168.40.111/24</td><td class="fill"></td></tr>
+    <tr><td>ゲートウェイ</td><td>192.168.40.1</td><td class="fill"></td></tr>
+    <tr><td>DNS</td><td>192.168.40.1</td><td class="fill"></td></tr>
+    <tr><td>つなぐサーバーの IP（kiosk のみ・通常操作のみ）</td><td>192.168.40.111</td><td class="fill"></td></tr>
+    <tr><td>画面の数・解像度</td><td>2画面 1920x1080 / 3840x2160</td><td class="fill"></td></tr>
+    <tr><td>作業日・作業者</td><td></td><td class="fill"></td></tr>
+  </table>
+  <table style="margin-top:8px">
+    <tr><th>Pi の役割</th><th>こんなとき</th></tr>
+    <tr><td>1) サーバーのみ</td><td>アプリを動かすだけ。画面は PC やタブレットから見る</td></tr>
+    <tr><td>2) サーバー + kiosk</td><td>アプリを動かし、この Pi の画面にも全画面で出す（メインの Pi）</td></tr>
+    <tr><td>3) kiosk のみ</td><td>アプリは動かさず、メインの Pi に接続して全画面で表示だけする</td></tr>
+    <tr><td>4) 通常操作のみ</td><td>3 と同じだが、全画面ではなくふつうのウィンドウで操作画面を開く</td></tr>
+  </table>
+</section>
+
+<h2 class="part">A. 新しい Pi を用意する（初回だけ）</h2>
+<p class="tip">初回は Pi を <b>インターネットにつながる LAN</b> につなぎます。部品（パッケージ・Node.js）を Pi がダウンロードするためです。</p>
+
+<section class="step">
+  <h3><b>1</b>SD カードに OS を書き込む</h3>
+  <ul>
+    <li>PC で <b>Raspberry Pi Imager</b> を開き、次のとおり設定して書き込みます。</li>
+  </ul>
+  <table>
+    <tr><th>設定</th><th>値</th></tr>
+    <tr><td>OS</td><td><b>Raspberry Pi OS Lite（64-bit）</b>　※ Desktop 版は使えません（途中で止まります）</td></tr>
+    <tr><td>ユーザー名・パスワード</td><td>pi ／ 決められたパスワード</td></tr>
+    <tr><td>SSH</td><td>有効にする</td></tr>
+    <tr><td>ネットワーク</td><td>現場に合わせる（有線 LAN がおすすめ）</td></tr>
+  </table>
+  <ul>
+    <li>SD カードを Pi に挿し、LAN・画面（kiosk にする場合）をつないでから電源を入れます。</li>
+    <li>ルーターの画面などで、Pi に付いた IP アドレスを調べます。</li>
+  </ul>
+</section>
+
+<section class="step">
+  <h3><b>2</b>PC を準備する</h3>
+  <ul>
+    <li>PC に <b>Node.js</b> と、このアプリのフォルダ（<code>mccb-manager</code>）があることを確かめます。デプロイのとき PC でアプリを組み立てるために使います。</li>
+    <li>パスワードを毎回打たなくてよいように、<b>SSH 鍵を一度だけ登録</b>します。フォルダの次のファイルをダブルクリックします。</li>
+  </ul>
+<pre>deploy\raspi\setup-ssh-key.cmd</pre>
+  <table>
+    <tr><th>聞かれること</th><th>入れるもの</th></tr>
+    <tr><td>Target user and host</td><td><code>pi@&lt;今の IP&gt;</code>（例: pi@192.168.1.50）</td></tr>
+    <tr><td>SSH port</td><td>そのまま Enter（22）</td></tr>
+    <tr><td>SSH key path</td><td>そのまま Enter</td></tr>
+    <tr><td>Pi のパスワード</td><td>手順 1 で決めたパスワード（この1回だけ）</td></tr>
+  </table>
+  <p>「SSH key setup finished.」と出れば終わりです。</p>
+</section>
+
+<section class="step new-page">
+  <h3><b>3</b>初回デプロイ（アプリを送って設定する）</h3>
+  <ul>
+    <li>フォルダの次のファイルをダブルクリックし、質問に答えます。</li>
+  </ul>
+<pre>deploy\raspi\deploy-over-ssh.cmd</pre>
+  <table>
+    <tr><th>聞かれること</th><th>初回の答え</th></tr>
+    <tr><td>接続先ユーザー@ホスト</td><td><code>pi@&lt;今の IP&gt;</code></td></tr>
+    <tr><td>SSH ポート番号 ／ SSH 鍵のパス ／ インストール先</td><td>そのまま Enter</td></tr>
+    <tr><td>Lite OS の初回セットアップも実行しますか？</td><td><b>y</b></td></tr>
+    <tr><td>固定IPアドレス</td><td>記録表の IP（例: 192.168.40.111/24）。DHCP のままなら Enter</td></tr>
+    <tr><td>ゲートウェイ ／ DNS ／ 接続名</td><td>記録表の値 ／ 記録表の値 ／ Enter</td></tr>
+    <tr><td>役割を選択してください</td><td>記録表の役割の番号（1〜4）</td></tr>
+    <tr><td>サーバー側 Pi のホスト名/IP（3・4 のとき）</td><td>メインの Pi の IP</td></tr>
+    <tr><td>kiosk URL のホスト/IP（2 のとき）</td><td>そのまま Enter（localhost）</td></tr>
+    <tr><td>kiosk モード</td><td>1画面は <b>main</b>、操作画面 + 電気室モニターの2画面は <b>dual</b></td></tr>
+    <tr><td>メイン画面 ／ ダッシュボード画面 ／ スケール</td><td>画面に合わせる（下の「画面の書き方」）。分からなければ Enter</td></tr>
+    <tr><td>スリープモード</td><td>そのまま Enter（off）。あとで管理画面から決めます</td></tr>
+  </table>
+  <p>最後に「実行内容の確認」が出るので、値が合っていれば進めます。数分〜十数分かかります。「Deploy finished.」と出れば終わりです。</p>
+  <p class="warn">⚠ サーバーの Pi では、途中で <b>「管理者パスワードを作成しました: ○○○」</b> と1回だけ出ます。必ず控えて、決められた場所で管理してください。</p>
+  <p class="warn">⚠ 固定 IP を今の IP と違う値にすると、途中で SSH が切れます。これは正常です。このあとは <b>新しい IP</b> でつなぎます。</p>
+  <p class="tip"><b>画面の書き方</b>: <code>幅x高さ+横の位置+縦の位置</code>。1枚目のフル HD は <code>1920x1080+0+0</code>、その右の2枚目は <code>1920x1080+1920+0</code>、右の 4K は <code>3840x2160+1920+0</code>。</p>
+</section>
+
+<section class="step" style="break-inside: avoid">
+  <h3><b>4</b>再起動して確かめる</h3>
+  <ul>
+    <li>PC の PowerShell で Pi にログインし、再起動します。</li>
+  </ul>
+<pre><span class="on"># PC の PowerShell で</span>
+ssh pi@&lt;Pi の IP&gt;
+<span class="on"># Pi で</span>
+sudo reboot</pre>
+  <ul>
+    <li>1〜2分待ち、PC のブラウザで <code>https://&lt;Pi の IP&gt;/#/</code> を開きます。警告が出たら「詳細設定」→「アクセスする」で開きます。</li>
+    <li>kiosk の Pi は、つないだ画面にアプリが全画面で出ることを確かめます。</li>
+  </ul>
+<div class="keep">
+  <p>出ないときは Pi で次を打ち、<b>active (running)</b> になっているか見ます。</p>
+<pre>systemctl status mccb-manager.service --no-pager -n 20
+systemctl status nginx --no-pager -n 20
+systemctl status mccb-xsession.service --no-pager -n 20
+systemctl --user status mccb-kiosk.service --no-pager -n 20</pre>
+</div>
+  <p>上の2つはサーバーの Pi、下の2つは画面を出す Pi で確かめます。</p>
+</section>
+
+<section class="step">
+  <h3><b>5</b>仕上げ（サーバーの Pi だけ）</h3>
+  <ol class="marks">
+    <li><em>1</em><b>管理者パスワード</b>: 手順 3 で控えたパスワードで管理者モードに入れるか確かめます。控え忘れたとき・変えたいときは、次のファイルの <code>MCCB_ADMIN_PASSWORD=</code> の行を見る・書き換えて保存し（Ctrl+O → Enter → Ctrl+X）、再起動します。</li>
+  </ol>
+<pre>sudo nano /etc/mccb-manager.env
+sudo systemctl restart mccb-manager</pre>
+  <ol class="marks">
+    <li><em>2</em><b>Pi の画面から USB のレシートプリンターで印刷する</b>ときだけ、一度実行します。</li>
+  </ol>
+<pre>cd /home/pi/mccb-manager
+sudo bash deploy/raspi/install-star-webusb-driver.sh
+sudo reboot</pre>
+  <ol class="marks">
+    <li><em>3</em><b>PC・タブレットからレシートプリンターで印刷する</b>ときは、Pi の証明書 <code>/etc/ssl/certs/mccb-manager-selfsigned.crt</code> をその端末に「信頼する証明書」として登録します。</li>
+    <li><em>4</em>設備の登録、印刷・画面スリープの設定は、「管理者モードの使いかた」で行います。</li>
+  </ol>
+  <p class="tip">運用に入ったら、Pi は現場の LAN（インターネットなし）に移してかまいません。2回目からの更新はインターネットがなくてもできます。</p>
+</section>
+
+<h2 class="part new-page">B. アプリを更新する</h2>
+
+<section class="step">
+  <h3><b>6</b>最新版を送る</h3>
+  <ol class="marks">
+    <li><em>1</em>管理画面の <b>「ログ管理」→「DBバックアップ作成」</b> を押します。</li>
+    <li><em>2</em>PC で <code>deploy\raspi\deploy-over-ssh.cmd</code> をダブルクリックし、初回と同じように答えます。<b>ただし「初回セットアップ」は N（そのまま Enter）</b> にします。固定 IP は聞かれません。</li>
+    <li><em>3</em>「Deploy finished.」のあと、ブラウザで画面を開き直し、kiosk の画面も新しくなったか確かめます。</li>
+  </ol>
+<div class="keep">
+  <p>PowerShell で打つ場合（サーバー + kiosk の例）:</p>
+<pre>.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@&lt;Pi の IP&gt; -StartKiosk</pre>
+</div>
+  <p class="tip">運用データ（<code>data/</code> のデータベースとバックアップ）は送られず、Pi にあるものがそのまま残ります。</p>
+  <p class="warn">⚠ kiosk のみ・通常操作のみの Pi は、サーバーの Pi とは別にそれぞれ更新します。役割の質問は初回と同じ番号を選びます。</p>
+</section>
+
+<h2 class="part">C. 設定を変える</h2>
+
+<section class="step">
+  <h3><b>7</b>画面の数・解像度を変える（kiosk の Pi）</h3>
+<div class="keep">
+  <p>再デプロイしなくても、Pi で設定ファイルを書き換えて変えられます。</p>
+<pre>mkdir -p ~/.config/mccb-kiosk
+nano ~/.config/mccb-kiosk/kiosk.env</pre>
+</div>
+  <table>
+    <tr><th>1画面（操作画面だけ）</th><th>2画面（操作画面 + 電気室モニター）</th></tr>
+    <tr><td><pre>KIOSK_MODE=main
+MAIN_GEOMETRY=1920x1080+0+0
+MAIN_SCALE=1</pre></td>
+    <td><pre>KIOSK_MODE=dual
+MAIN_GEOMETRY=1920x1080+0+0
+DASHBOARD_GEOMETRY=3840x2160+1920+0
+MAIN_SCALE=1
+DASHBOARD_SCALE=1.5</pre></td></tr>
+  </table>
+<div class="keep">
+  <p>保存したら画面を出し直します。</p>
+<pre>systemctl --user restart mccb-kiosk.service</pre>
+</div>
+  <p class="tip">2画面が「左右に並ぶ」でなく「同じ表示」になる、左右が逆のときは、<code>DISPLAY=:0 xrandr --query</code> で <b>connected</b> の出力名（HDMI-1 など）を調べ、<code>MAIN_OUTPUT=HDMI-1</code> と <code>DASHBOARD_OUTPUT=HDMI-2</code> を kiosk.env に足します。</p>
+</section>
+
+<section class="step">
+  <h3><b>8</b>IP アドレスをあとから変える</h3>
+<pre>cd /home/pi/mccb-manager
+sudo STATIC_IP=&lt;IP/マスク&gt; STATIC_GATEWAY=&lt;ゲートウェイ&gt; STATIC_DNS=&lt;DNS&gt; bash deploy/raspi/setup-static-ip.sh</pre>
+  <ul>
+    <li>実行すると SSH が切れるので、新しい IP でつなぎ直します。記録表も書き直します。</li>
+    <li>kiosk のみの Pi がつなぐ先（サーバーの IP）を変えたときは、その Pi の kiosk.env に <code>APP_URL=https://&lt;サーバーの IP&gt;</code> を書き、<code>systemctl --user restart mccb-kiosk.service</code> を打ちます。</li>
+  </ul>
+</section>
+
+<section class="step">
+  <h3><b>9</b>画面を消す時間</h3>
+  <p>現場の画面を消す時間は <b>管理画面の「表示端末設定」</b> で決めます（「管理者モードの使いかた」手順 7）。Pi での作業はいりません。</p>
+</section>
+
+<h2 class="part">D. 困ったとき</h2>
+
+<section class="step">
+  <h3><b>10</b>まずやること</h3>
+  <table>
+    <tr><th>困ったこと</th><th>まずやること（Pi で打つ）</th></tr>
+    <tr><td>画面が開かない</td><td><code>systemctl status mccb-manager.service</code> と <code>systemctl status nginx</code> で動いているか見る。止まっていれば <code>sudo systemctl restart mccb-manager.service</code></td></tr>
+    <tr><td>nginx の Welcome 画面が出る</td><td><code>sudo nginx -t</code> のあと <code>sudo systemctl reload nginx</code></td></tr>
+    <tr><td>現場の画面が古いまま・固まった</td><td><code>systemctl --user restart mccb-kiosk.service</code></td></tr>
+    <tr><td>現場の画面が真っ黒・出ない</td><td>HDMI を挿し直して <code>sudo reboot</code>。直らなければ下の「画面サービスを作り直す」</td></tr>
+    <tr><td>印刷できない</td><td>管理画面の印刷設定でテスト印刷。PC・タブレットは証明書の登録（手順 5-3）を確かめる</td></tr>
+    <tr><td>動きが遅い・止まる</td><td>下の「Pi の状態」で温度と電源を見る</td></tr>
+  </table>
+<div class="keep">
+  <p><b>画面サービスを作り直す</b>（kiosk の Pi）:</p>
+<pre>cd /home/pi/mccb-manager
+sudo TARGET_USER=pi SKIP_APT=1 bash deploy/raspi/setup-lite-os.sh
+sudo reboot</pre>
+</div>
+<div class="keep">
+  <p><b>ログを見る</b>（エラーの内容を開発担当に伝えるとき）:</p>
+<pre>journalctl -u mccb-manager.service --no-pager -n 80
+journalctl -u mccb-xsession.service --no-pager -n 80
+journalctl --user -u mccb-kiosk.service --no-pager -n 80</pre>
+</div>
+<div class="keep">
+  <p><b>Pi の状態</b>: <code>throttled=0x0</code> なら電源と温度は問題なし。温度は 75 度未満が目安です。</p>
+<pre>vcgencmd measure_temp
+vcgencmd get_throttled
+free -h
+df -h</pre>
+</div>
+</section>
+
+<section class="step" style="break-inside: avoid">
+  <h3><b>11</b>画面が使えないときにバックアップから戻す</h3>
+<div class="keep">
+  <p>ふだんは管理画面の「ログ管理」から戻します。画面が開けないときだけ、サーバーの Pi で次を打ちます。</p>
+<pre>cd /home/pi/mccb-manager
+ls -lh data/backups
+sudo systemctl stop mccb-manager.service
+cp data/mccb_data.sqlite data/mccb_data.before-restore.sqlite
+cp data/backups/&lt;戻したいファイル&gt;.sqlite data/mccb_data.sqlite
+sudo systemctl start mccb-manager.service</pre>
+</div>
+  <p class="warn">⚠ 3行目でアプリが止まります。停電・送電の操作がない時間に行ってください。4行目で今のデータの控えを取ってから戻します。</p>
+</section>
+
+<section class="step">
+  <h3><b>✓</b>チェックリスト</h3>
+  <table>
+    <tr><th>確認すること</th><th>✓</th></tr>
+    <tr><td>記録表に IP・役割・画面の設定を書いた</td><td class="box">□</td></tr>
+    <tr><td>OS は Lite（64-bit）で、SSH を有効にした</td><td class="box">□</td></tr>
+    <tr><td>更新の前に DB バックアップを作った</td><td class="box">□</td></tr>
+    <tr><td>再起動後、ブラウザと現場の画面でアプリが出た</td><td class="box">□</td></tr>
+    <tr><td>表示された管理者パスワードを控え、管理者モードに入れた（初回）</td><td class="box">□</td></tr>
+    <tr><td>kiosk のみ・通常操作のみの Pi も更新した</td><td class="box">□</td></tr>
+  </table>
+</section>
+</body>
+</html>

@@ -10,6 +10,7 @@ README は概要と入口に絞り、詳しい手順や構成情報はこの配�
 | 依頼を受けて停電・送電する（保全向け・画像入り） | [停電・送電操作のしかた](manual-maintenance.html)（[PDF](manual-maintenance.pdf)） |
 | 修繕日の依頼を仮発行する（画像入り） | [修繕日の仮依頼のしかた](manual-draft-request.html)（[PDF](manual-draft-request.pdf)） |
 | 管理者モードで設定する（管理担当者向け・画像入り） | [管理者モードの使いかた](manual-admin.html)（[PDF](manual-admin.pdf)） |
+| Raspberry Pi を導入・更新・設定する（保守担当者向け・紙用） | [Raspberry Pi の導入・更新・設定のしかた](manual-raspi.html)（[PDF](manual-raspi.pdf)） |
 | 日常操作、更新、バックアップ、困ったとき | [取扱説明・運用ガイド](operation-guide.md) |
 | アプリ、API、DB、同期処理の構成を確認する | [システム構成](system-architecture.md) |
 | 依頼発行時の子札割当ルールを確認する | [子札割当ロジック](card-assignment-logic.md) |
