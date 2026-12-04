@@ -10,8 +10,21 @@
 <span class="who">保守担当者 向け</span>
 <h1>Raspberry Pi の導入・更新・設定のしかた</h1>
 <p class="lead">Raspberry Pi（以下 Pi）を新しく用意するとき、アプリを更新するとき、画面やネットワークの設定を変えるときの手順です。<br>
-作業は <b>Windows PC</b> から行い、Pi へは SSH でつなぎます。コマンドは枠の中をそのまま打ちます。<code>&lt; &gt;</code> の部分は、下の記録表の値に置き換えます。<br>
-「Pi で打つ」コマンドは、手順 12 のとおり SSH で Pi に入ってから打ちます。</p>
+作業は <b>Windows PC</b> から行い、Pi へは SSH（PC から Pi を操作するしくみ）でつなぎます。<br>
+分からない言葉は、最後の <b>「用語集」</b> を見てください。</p>
+
+<section class="step">
+  <h3><b>?</b>はじめての人へ（コマンドの打ち方）</h3>
+  <ul>
+    <li>枠の中がコマンドです。<b>1行ずつ</b> 打って <b>Enter</b> を押します。<code>#</code> で始まる灰色の行は説明なので打ちません。</li>
+    <li><code>&lt; &gt;</code> の部分は、記録表の値に置き換えます。<b>&lt; &gt; の記号は打ちません。</b><br>
+      例: <code>ssh pi@&lt;Pi の IP&gt;</code> → <code>ssh pi@192.168.40.111</code></li>
+    <li><b>「PC で打つ」</b> は Windows の <b>PowerShell</b> で打ちます。開き方: スタートボタンを押して「PowerShell」と入れ、出てきた「Windows PowerShell」を押します。</li>
+    <li><b>「Pi で打つ」</b> は、手順 12 のとおり SSH で Pi に入ってから打ちます（行の先頭が <code>pi@…:~ $</code> の状態）。</li>
+    <li><code>sudo</code> で始まるコマンドは、Pi のパスワードを聞かれることがあります。打っても画面には何も出ませんが、そのまま打って Enter を押します。</li>
+    <li>英語のメッセージがたくさん出ても、最後に <code>error</code>・<code>failed</code> が出ていなければ、たいてい成功です。</li>
+  </ul>
+</section>
 
 <div class="flow"><span>記録表に書く</span><i>→</i><span>SDカードに OS を書く</span><i>→</i><span>PC の準備</span><i>→</i><span>初回デプロイ</span><i>→</i><span>確認・仕上げ</span></div>
 
@@ -21,6 +34,7 @@
   <table>
     <tr><th>項目</th><th>例</th><th>この Pi の値</th></tr>
     <tr><td>Pi の役割</td><td>サーバー + kiosk</td><td class="fill"></td></tr>
+    <tr><td>ホスト名（Pi の名前）</td><td>mccb-main</td><td class="fill"></td></tr>
     <tr><td>ユーザー名</td><td>pi</td><td class="fill"></td></tr>
     <tr><td>IP アドレス / マスク</td><td>192.168.40.111/24</td><td class="fill"></td></tr>
     <tr><td>ゲートウェイ</td><td>192.168.40.1</td><td class="fill"></td></tr>
@@ -43,35 +57,66 @@
 
 <section class="step">
   <h3><b>1</b>SD カードに OS を書き込む</h3>
-  <ul>
-    <li>PC で <b>Raspberry Pi Imager</b> を開き、次のとおり設定して書き込みます。</li>
-  </ul>
+  <ol class="marks">
+    <li><em>1</em>PC に <b>Raspberry Pi Imager</b> を入れます（raspberrypi.com の「Software」からダウンロード）。SD カードを PC に挿して Imager を開きます。</li>
+    <li><em>2</em>次のとおり選びます。OS は「Raspberry Pi OS (other)」の中にあります。</li>
+  </ol>
   <table>
-    <tr><th>設定</th><th>値</th></tr>
+    <tr><th>選ぶところ</th><th>選ぶもの</th></tr>
+    <tr><td>デバイス</td><td>使う Pi の機種（Raspberry Pi 5 など）</td></tr>
     <tr><td>OS</td><td><b>Raspberry Pi OS Lite（64-bit）</b>　※ Desktop 版は使えません（途中で止まります）</td></tr>
-    <tr><td>ユーザー名・パスワード</td><td>pi ／ 決められたパスワード</td></tr>
-    <tr><td>SSH</td><td>有効にする</td></tr>
-    <tr><td>ネットワーク</td><td>現場に合わせる（有線 LAN がおすすめ）</td></tr>
+    <tr><td>ストレージ</td><td>挿した SD カード（<b>ほかのドライブを選ばない</b>。中身は消えます）</td></tr>
   </table>
-  <ul>
-    <li>SD カードを Pi に挿し、LAN・画面（kiosk にする場合）をつないでから電源を入れます。</li>
-    <li>ルーターの画面などで、Pi に付いた IP アドレスを調べます。</li>
-  </ul>
+  <ol class="marks">
+    <li><em>3</em>「OS のカスタマイズ」で <b>「設定を編集する」</b> を押し、次を入れます（Imager の版によって画面の並びは少し違います）。</li>
+  </ol>
+  <table>
+    <tr><th>設定</th><th>入れるもの</th></tr>
+    <tr><td>ホスト名</td><td>記録表のホスト名（例: mccb-main）</td></tr>
+    <tr><td>ユーザー名・パスワード</td><td>pi ／ 決められたパスワード</td></tr>
+    <tr><td>Wi-Fi</td><td>有線 LAN で使うなら設定しない</td></tr>
+    <tr><td>タイムゾーン・キーボード</td><td>Asia/Tokyo ／ jp</td></tr>
+    <tr><td>SSH（「サービス」のところ）</td><td><b>有効にする</b>（パスワード認証を使う）</td></tr>
+  </table>
+  <ol class="marks">
+    <li><em>4</em>保存して書き込みます。終わったら SD カードを Pi に挿し、LAN ケーブル・画面（kiosk にする場合）をつないでから電源を入れます。初回は起動に数分かかります。</li>
+  </ol>
+</section>
+
+<section class="step" style="break-inside: avoid">
+  <h3><b>1</b>（つづき）Pi の IP アドレスを調べる</h3>
+  <p>次のどれかで調べ、記録表の「今の IP」として使います（固定 IP にする前の、仮の IP です）。</p>
+  <ol class="marks">
+    <li><em>A</em><b>名前で調べる（かんたん）</b>: PC で打ちます。<code>[192.168.1.50]</code> のように出た数字が IP です。</li>
+  </ol>
+<pre><span class="on"># PC で打つ（mccb-main は手順 1 で決めたホスト名）</span>
+ping -4 mccb-main.local</pre>
+  <ol class="marks">
+    <li><em>B</em><b>Pi の画面で調べる</b>: Pi に画面とキーボードをつなぎ、<code>login:</code> に pi、<code>Password:</code> にパスワードを打ってから、次を打ちます。最初に出た数字が IP です。</li>
+  </ol>
+<pre><span class="on"># Pi の画面で打つ</span>
+hostname -I</pre>
+  <ol class="marks">
+    <li><em>C</em><b>ネットワークの担当者に聞く</b>: ルーターの「接続中の機器」の一覧に、ホスト名で出ています。</li>
+  </ol>
 </section>
 
 <section class="step">
   <h3><b>2</b>PC を準備する</h3>
-  <ul>
-    <li>PC に <b>Node.js</b> と、このアプリのフォルダ（<code>mccb-manager</code>）があることを確かめます。デプロイのとき PC でアプリを組み立てるために使います。</li>
-    <li>パスワードを毎回打たなくてよいように、<b>SSH 鍵を一度だけ登録</b>します。フォルダの次のファイルをダブルクリックします。</li>
-  </ul>
+  <p>デプロイでは、PC でアプリを組み立ててから Pi へ送ります。そのため PC に次の2つが要ります。<b>初回は PC もインターネットにつなぎます</b>（部品をダウンロードするため）。</p>
+  <ol class="marks">
+    <li><em>1</em><b>Node.js</b>: nodejs.org を開き、<b>推奨版（LTS）</b> の Windows 用インストーラーをダウンロードして、「Next」を押していけば入ります。入ったかは PowerShell で <code>node -v</code> を打ち、<code>v22.…</code> のような数字が出れば OK です。</li>
+    <li><em>2</em><b>アプリのフォルダ</b>（<code>mccb-manager</code>）: 開発担当から受け取るか、GitHub のアプリのページで <b>「Code」→「Download ZIP」</b> を押してダウンロードし、右クリック →「すべて展開」します。<b>C ドライブの直下</b>（<code>C:\mccb-manager</code>）に置くと、あとで迷いません。</li>
+  </ol>
+  <p>次に、パスワードを毎回打たなくてよいように、<b>SSH 鍵を一度だけ登録</b>します。エクスプローラーでアプリのフォルダを開き、<code>deploy</code> → <code>raspi</code> の中の次のファイルをダブルクリックします（「WindowsによってPCが保護されました」と出たら「詳細情報」→「実行」）。</p>
 <pre>deploy\raspi\setup-ssh-key.cmd</pre>
   <table>
     <tr><th>聞かれること</th><th>入れるもの</th></tr>
     <tr><td>Target user and host</td><td><code>pi@&lt;今の IP&gt;</code>（例: pi@192.168.1.50）</td></tr>
     <tr><td>SSH port</td><td>そのまま Enter（22）</td></tr>
     <tr><td>SSH key path</td><td>そのまま Enter</td></tr>
-    <tr><td>Pi のパスワード</td><td>手順 1 で決めたパスワード（この1回だけ）</td></tr>
+    <tr><td><code>Are you sure you want to continue connecting</code></td><td><b>yes</b> と打って Enter</td></tr>
+    <tr><td>Pi のパスワード（<code>password:</code>）</td><td>手順 1 で決めたパスワード（この1回だけ。打っても画面には出ません）</td></tr>
   </table>
   <p>「SSH key setup finished.」と出れば終わりです。</p>
 </section>
@@ -79,7 +124,7 @@
 <section class="step new-page">
   <h3><b>3</b>初回デプロイ（アプリを送って設定する）</h3>
   <ul>
-    <li>フォルダの次のファイルをダブルクリックし、質問に答えます。</li>
+    <li>同じ <code>deploy</code> → <code>raspi</code> の中の次のファイルをダブルクリックし、質問に答えます。答えを打ったら Enter です。</li>
   </ul>
 <pre>deploy\raspi\deploy-over-ssh.cmd</pre>
   <table>
@@ -105,14 +150,13 @@
 <section class="step" style="break-inside: avoid">
   <h3><b>4</b>再起動して確かめる</h3>
   <ul>
-    <li>PC の PowerShell で Pi にログインし、再起動します。</li>
+    <li>手順 12 のとおり SSH で Pi に入り、再起動します。SSH は切れますが正常です。</li>
   </ul>
-<pre><span class="on"># PC の PowerShell で</span>
-ssh pi@&lt;Pi の IP&gt;
-<span class="on"># Pi で</span>
+<pre><span class="on"># Pi で打つ</span>
 sudo reboot</pre>
   <ul>
-    <li>1〜2分待ち、PC のブラウザで <code>https://&lt;Pi の IP&gt;/#/</code> を開きます。警告が出たら「詳細設定」→「アクセスする」で開きます。</li>
+    <li>1〜2分待ち、PC のブラウザ（Edge など）で <code>https://&lt;Pi の IP&gt;/#/</code> を開きます。</li>
+    <li>「この接続ではプライバシーが保護されません」と出たら、<b>「詳細設定」→「&lt;Pi の IP&gt; に進む（安全ではありません）」</b> を押します。Pi の証明書は自分で作ったものなので出る警告で、この Pi なら問題ありません（消したいときは手順 5 の 3）。</li>
     <li>kiosk の Pi は、つないだ画面にアプリが全画面で出ることを確かめます。</li>
   </ul>
 <div class="keep">
@@ -139,13 +183,21 @@ sudo systemctl restart mccb-manager</pre>
 sudo bash deploy/raspi/install-star-webusb-driver.sh
 sudo reboot</pre>
   <ol class="marks">
-    <li><em>3</em><b>PC・タブレットからレシートプリンターで印刷する</b>ときは、Pi の証明書 <code>/etc/ssl/certs/mccb-manager-selfsigned.crt</code> をその端末に「信頼する証明書」として登録します。</li>
+    <li><em>3</em><b>PC からレシートプリンターで印刷する</b>ときは、その PC に Pi の証明書を登録します（ブラウザの警告も出なくなります）。まず PC で次を打ち、証明書をデスクトップにコピーします。</li>
+  </ol>
+<pre><span class="on"># PC で打つ</span>
+scp pi@&lt;Pi の IP&gt;:/etc/ssl/certs/mccb-manager-selfsigned.crt $HOME\Desktop\</pre>
+  <ul>
+    <li>デスクトップの <code>mccb-manager-selfsigned.crt</code> をダブルクリック →「証明書のインストール」→ 保存場所は <b>「ローカル コンピューター」</b> →「証明書をすべて次のストアに配置する」→「参照」で <b>「信頼されたルート証明機関」</b> を選ぶ →「次へ」→「完了」。</li>
+    <li>ブラウザを全部閉じて開き直します。タブレットは機種ごとに登録のしかたが違うので、機種の説明書を見てください。</li>
+  </ul>
+  <ol class="marks">
     <li><em>4</em>設備の登録、印刷・画面スリープの設定は、「管理者モードの使いかた」で行います。</li>
   </ol>
-  <p class="tip">運用に入ったら、Pi は現場の LAN（インターネットなし）に移してかまいません。2回目からの更新はインターネットがなくてもできます。</p>
 </section>
 
 <h2 class="part new-page">B. アプリを更新する</h2>
+<p class="tip">運用に入ったら、Pi は現場の LAN（インターネットなし）に移してかまいません。2回目からの更新はインターネットがなくてもできます。</p>
 
 <section class="step">
   <h3><b>6</b>最新版を送る</h3>
@@ -155,8 +207,10 @@ sudo reboot</pre>
     <li><em>3</em>「Deploy finished.」のあと、ブラウザで画面を開き直し、kiosk の画面も新しくなったか確かめます。</li>
   </ol>
 <div class="keep">
-  <p>PowerShell で打つ場合（サーバー + kiosk の例）:</p>
-<pre>.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@&lt;Pi の IP&gt; -StartKiosk</pre>
+  <p>PowerShell で打つ場合（サーバー + kiosk の例）。先にアプリのフォルダへ移動します:</p>
+<pre><span class="on"># PC で打つ</span>
+cd C:\mccb-manager
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@&lt;Pi の IP&gt; -StartKiosk</pre>
 </div>
   <p class="tip">運用データ（<code>data/</code> のデータベースとバックアップ）は送られず、Pi にあるものがそのまま残ります。</p>
   <p class="warn">⚠ kiosk のみ・通常操作のみの Pi は、サーバーの Pi とは別にそれぞれ更新します。役割の質問は初回と同じ番号を選びます。</p>
@@ -182,6 +236,7 @@ DASHBOARD_GEOMETRY=3840x2160+1920+0
 MAIN_SCALE=1
 DASHBOARD_SCALE=1.5</pre></td></tr>
   </table>
+  <p class="tip"><b>nano（Pi の文字エディタ）の使い方</b>: 矢印キーで動かして書き換えます。マウスは使えません。<b>Ctrl+O → Enter</b> で保存、<b>Ctrl+X</b> で終わります。</p>
 <div class="keep">
   <p>保存したら画面を出し直します。</p>
 <pre>systemctl --user restart mccb-kiosk.service</pre>
@@ -256,7 +311,7 @@ sudo systemctl start mccb-manager.service</pre>
 
 <section class="step">
   <h3><b>12</b>PC から SSH で Pi に入る</h3>
-  <p>PC の <b>PowerShell</b>（スタートメニューで「PowerShell」と検索）を開いて打ちます。</p>
+  <p>PC の <b>PowerShell</b> を開いて打ちます。<code>$HOME</code> もそのまま打ちます（自分のユーザーのフォルダという意味です）。</p>
 <div class="keep">
 <pre><span class="on"># 手順 2 で SSH 鍵を登録した PC（パスワードなしで入れます）</span>
 ssh -i $HOME\.ssh\mccb_manager_ed25519 pi@&lt;Pi の IP&gt;
@@ -327,5 +382,33 @@ quit</pre>
     <tr><td>kiosk のみ・通常操作のみの Pi も更新した</td><td class="box">□</td></tr>
   </table>
 </section>
+
+<section class="step new-page" style="break-inside: avoid">
+  <h3><b>📖</b>用語集</h3>
+  <table>
+    <tr><th style="width:24%">言葉</th><th>意味</th></tr>
+    <tr><td>Raspberry Pi（Pi）</td><td>このアプリを動かす小さなコンピューター。SD カードに OS を入れて使う</td></tr>
+    <tr><td>OS（Lite）</td><td>Pi を動かす基本ソフト。Lite は画面の飾りがない軽い版で、このアプリはこれを使う</td></tr>
+    <tr><td>IP アドレス</td><td>LAN の中の住所。<code>192.168.40.111</code> のような4つの数字</td></tr>
+    <tr><td>/24（マスク）</td><td>同じ LAN の範囲。ふつうは <code>/24</code>（最後の数字だけが違う機器が同じ LAN）</td></tr>
+    <tr><td>固定 IP ／ DHCP</td><td>固定 IP は住所を決めておくこと。DHCP はルーターが自動で住所を配ること（毎回変わることがある）</td></tr>
+    <tr><td>ゲートウェイ</td><td>LAN の外へ出る出口の機器（ルーター）の IP</td></tr>
+    <tr><td>DNS</td><td>名前を IP に直してくれる機器の IP。分からなければゲートウェイと同じ値が多い</td></tr>
+    <tr><td>ホスト名</td><td>Pi に付けた名前。<code>ホスト名.local</code> で探せることがある</td></tr>
+    <tr><td>SSH</td><td>PC から LAN 越しに Pi へコマンドを打つしくみ</td></tr>
+    <tr><td>SSH 鍵</td><td>パスワードの代わりに使う合い鍵のファイル。PC に作り、Pi に登録する</td></tr>
+    <tr><td>PowerShell</td><td>Windows でコマンドを打つ画面</td></tr>
+    <tr><td>デプロイ</td><td>PC からアプリを Pi に送って、使えるように設定すること</td></tr>
+    <tr><td>サーバー</td><td>アプリとデータを持っている Pi。ほかの画面はここにつなぐ</td></tr>
+    <tr><td>kiosk（キオスク）</td><td>Pi の画面にアプリだけを全画面で出し、ほかの操作をさせない表示のしかた</td></tr>
+    <tr><td>証明書</td><td>「この Pi は本物」と示すファイル。登録していない端末ではブラウザが警告を出す</td></tr>
+    <tr><td>sudo</td><td>コマンドの頭に付けると、管理者の権限で実行する</td></tr>
+    <tr><td>nano</td><td>Pi で文字のファイルを書き換える道具（手順 7）</td></tr>
+    <tr><td>サービス（systemctl）</td><td>Pi で裏で動き続けるプログラム。<code>systemctl</code> で状態を見る・動かし直す</td></tr>
+    <tr><td>HID モード</td><td>バーコードリーダーをキーボードとして動かす設定</td></tr>
+    <tr><td>ペアリング</td><td>Bluetooth 機器を Pi に登録すること</td></tr>
+  </table>
+</section>
+
 </body>
 </html>
