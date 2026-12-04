@@ -10,7 +10,8 @@
 <span class="who">保守担当者 向け</span>
 <h1>Raspberry Pi の導入・更新・設定のしかた</h1>
 <p class="lead">Raspberry Pi（以下 Pi）を新しく用意するとき、アプリを更新するとき、画面やネットワークの設定を変えるときの手順です。<br>
-作業は <b>Windows PC</b> から行い、Pi へは SSH でつなぎます。コマンドは枠の中をそのまま打ちます。<code>&lt; &gt;</code> の部分は、下の記録表の値に置き換えます。</p>
+作業は <b>Windows PC</b> から行い、Pi へは SSH でつなぎます。コマンドは枠の中をそのまま打ちます。<code>&lt; &gt;</code> の部分は、下の記録表の値に置き換えます。<br>
+「Pi で打つ」コマンドは、手順 12 のとおり SSH で Pi に入ってから打ちます。</p>
 
 <div class="flow"><span>記録表に書く</span><i>→</i><span>SDカードに OS を書く</span><i>→</i><span>PC の準備</span><i>→</i><span>初回デプロイ</span><i>→</i><span>確認・仕上げ</span></div>
 
@@ -249,6 +250,69 @@ cp data/backups/&lt;戻したいファイル&gt;.sqlite data/mccb_data.sqlite
 sudo systemctl start mccb-manager.service</pre>
 </div>
   <p class="warn">⚠ 3行目でアプリが止まります。停電・送電の操作がない時間に行ってください。4行目で今のデータの控えを取ってから戻します。</p>
+</section>
+
+<h2 class="part new-page">E. つなぎかた（SSH・Bluetooth）</h2>
+
+<section class="step">
+  <h3><b>12</b>PC から SSH で Pi に入る</h3>
+  <p>PC の <b>PowerShell</b>（スタートメニューで「PowerShell」と検索）を開いて打ちます。</p>
+<div class="keep">
+<pre><span class="on"># 手順 2 で SSH 鍵を登録した PC（パスワードなしで入れます）</span>
+ssh -i $HOME\.ssh\mccb_manager_ed25519 pi@&lt;Pi の IP&gt;
+<span class="on"># 鍵を登録していない PC（Pi のパスワードを聞かれます）</span>
+ssh pi@&lt;Pi の IP&gt;</pre>
+</div>
+  <ol class="marks">
+    <li><em>1</em>はじめてつなぐ Pi では <code>Are you sure you want to continue connecting</code> と聞かれるので、<b>yes</b> と打って Enter。</li>
+    <li><em>2</em>行の先頭が <code>pi@…:~ $</code> になれば入れています。この状態で「Pi で打つ」コマンドを打ちます。</li>
+    <li><em>3</em>終わったら <code>exit</code> で抜けます。</li>
+  </ol>
+  <table>
+    <tr><th>こうなったら</th><th>やること</th></tr>
+    <tr><td><code>Connection timed out</code> ／ つながらない</td><td>Pi の電源・LAN ケーブル・IP を確かめる。2 LAN 構成では、SSH は <b>許可した保守端末</b> からしか入れません</td></tr>
+    <tr><td><code>Permission denied</code></td><td>ユーザー名・パスワードを確かめる。鍵を使うときは <code>-i</code> のファイル名を確かめる</td></tr>
+    <tr><td><code>REMOTE HOST IDENTIFICATION HAS CHANGED</code></td><td>Pi を入れ替えた・OS を書き直したとき。PC で <code>ssh-keygen -R &lt;Pi の IP&gt;</code> を打ってから、もう一度つなぐ</td></tr>
+  </table>
+</section>
+
+<section class="step">
+  <h3><b>13</b>Bluetooth のキーボード・マウス・バーコードリーダーをつなぐ</h3>
+  <p>Pi の画面で使う機器を、Pi に一度だけ登録（ペアリング）します。登録すると、次から電源を入れるだけでつながります。</p>
+  <ol class="marks">
+    <li><em>1</em>機器を <b>ペアリングモード</b> にします（機器の説明書のとおり。ランプが速く点滅するものが多い）。バーコードリーダーは <b>HID（キーボード）モード</b> にしておきます。</li>
+    <li><em>2</em>SSH で Pi に入り、次を1行ずつ打ちます。</li>
+  </ol>
+<div class="keep">
+<pre>bluetoothctl
+power on
+agent on
+default-agent
+scan on</pre>
+</div>
+  <ol class="marks">
+    <li><em>3</em><code>[NEW] Device AA:BB:CC:DD:EE:FF 機器の名前</code> と出たら、その <b>AA:BB:… の番号</b> を控え、次を打ちます。</li>
+  </ol>
+<div class="keep">
+<pre>scan off
+pair AA:BB:CC:DD:EE:FF
+trust AA:BB:CC:DD:EE:FF
+connect AA:BB:CC:DD:EE:FF
+quit</pre>
+</div>
+  <ul>
+    <li>キーボードで <code>Passkey: 123456</code> のように数字が出たら、<b>そのキーボードで数字を打って Enter</b> を押します。</li>
+    <li><code>Connection successful</code> と出ればつながっています。</li>
+  </ul>
+  <p class="tip"><b>バーコードリーダーの確かめ方</b>: Pi の画面で「依頼一覧」を開き、進行中の依頼の依頼表のバーコードを読みます。完了の確認が出れば読めています。確かめるだけなので <b>「キャンセル」</b> を押します。</p>
+  <table>
+    <tr><th>こうなったら</th><th>やること（Pi で打つ）</th></tr>
+    <tr><td>機器が出てこない</td><td>機器をもう一度ペアリングモードにする。<code>rfkill list</code> で Bluetooth が <code>Soft blocked: yes</code> なら <code>sudo rfkill unblock bluetooth</code></td></tr>
+    <tr><td><code>No default controller available</code></td><td><code>sudo systemctl restart bluetooth</code>。直らなければ <code>sudo reboot</code></td></tr>
+    <tr><td>つながっていたのに使えなくなった</td><td>機器の電池・電源を確かめ、<code>bluetoothctl</code> → <code>connect AA:BB:…</code></td></tr>
+    <tr><td>登録をやめる・入れ替える</td><td><code>bluetoothctl</code> → <code>remove AA:BB:…</code></td></tr>
+    <tr><td>バーコードの文字が化ける</td><td>リーダーのキーボード配列（US／日本語）を説明書のとおり合わせる</td></tr>
+  </table>
 </section>
 
 <section class="step">
