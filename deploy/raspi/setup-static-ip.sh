@@ -19,10 +19,8 @@ fi
 
 case "$STATIC_IP" in
   */*) ;;
-  *)
-    echo "STATIC_IP must include a prefix length, e.g. 192.168.40.111/24" >&2
-    exit 1
-    ;;
+  # 「/24」を付け忘れても止まらないよう、一般的な LAN の /24 を補う。
+  *) STATIC_IP="$STATIC_IP/24" ;;
 esac
 
 if ! command -v nmcli >/dev/null 2>&1; then
@@ -30,6 +28,11 @@ if ! command -v nmcli >/dev/null 2>&1; then
   exit 1
 fi
 
+# 有線LANの接続を優先する。DHCP の無い LAN では有線が未接続のことがあり、
+# 「接続中のもの」だけを見ると WiFi に固定IPを入れて SSH ごと切ってしまう。
+if [ -z "$STATIC_CONNECTION" ]; then
+  STATIC_CONNECTION="$(nmcli -t -f NAME,TYPE connection show | awk -F: '$2 == "802-3-ethernet" {print $1; exit}')"
+fi
 if [ -z "$STATIC_CONNECTION" ]; then
   STATIC_CONNECTION="$(nmcli -t -f NAME,DEVICE connection show --active | awk -F: '$2 != "lo" && $2 != "" {print $1; exit}')"
 fi
