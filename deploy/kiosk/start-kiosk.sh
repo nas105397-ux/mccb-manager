@@ -395,9 +395,10 @@ BASE_CHROMIUM_FLAGS=(
   --password-store=basic
 )
 
-MAIN_WINDOW_FLAG="--kiosk"
+MAIN_WINDOW_FLAGS=(--kiosk --window-position="$MAIN_POSITION" --window-size="$MAIN_SIZE")
 if [ "$MAIN_KIOSK" = "0" ]; then
-  MAIN_WINDOW_FLAG="--start-maximized"
+  # 大きさを渡すとその大きさ(1920x1080)で開いてしまうため、画面いっぱいへの最大化だけを頼む。
+  MAIN_WINDOW_FLAGS=(--start-maximized)
 fi
 
 GPU_CHROMIUM_FLAGS=()
@@ -416,12 +417,10 @@ fi
   --user-data-dir="$MAIN_PROFILE_DIR" \
   --force-device-scale-factor="$MAIN_SCALE" \
   --new-window \
-  "$MAIN_WINDOW_FLAG" \
+  "${MAIN_WINDOW_FLAGS[@]}" \
   --noerrdialogs \
   --disable-infobars \
   --disable-session-crashed-bubble \
-  --window-position="$MAIN_POSITION" \
-  --window-size="$MAIN_SIZE" \
   "${APP_URL}/#/" &
 CHROMIUM_PIDS+=("$!")
 
