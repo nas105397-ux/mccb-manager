@@ -11,9 +11,6 @@
 
   [switch]$KioskOnly,
 
-  # 操作画面をキオスクではなく通常ウィンドウで開く（1画面・サーバーなし）
-  [switch]$NormalWindow,
-
   [switch]$BootstrapLite,
 
   [switch]$NoInstallNode,
@@ -150,12 +147,10 @@ if ($IsInteractive) {
   Write-Host "  1) サーバーのみ         : このPiにアプリサーバーを構築します。画面出力なし（別PCやタブレットから見る）。"
   Write-Host "  2) サーバー + kiosk     : このPiにアプリサーバーを構築し、このPi自身の画面にも kiosk 表示します。"
   Write-Host "  3) kiosk のみ           : このPiにはサーバーを構築せず、別の Raspberry Pi の MCCB Manager サーバーへ接続して kiosk 表示だけ行います。"
-  Write-Host "  4) 通常操作のみ         : このPiにはサーバーを構築せず、別の Pi のサーバーへ接続して操作画面を通常ウィンドウ（キオスクではない）で開きます。"
-  $RoleAnswer = Read-Host "役割を選択してください (1/2/3/4、そのままEnterで 1)"
+  $RoleAnswer = Read-Host "役割を選択してください (1/2/3、そのままEnterで 1)"
   switch ($RoleAnswer) {
     '2' { $StartKiosk = $true; $KioskOnly = $false }
     '3' { $StartKiosk = $true; $KioskOnly = $true }
-    '4' { $StartKiosk = $true; $KioskOnly = $true; $NormalWindow = $true }
     default { $StartKiosk = $false; $KioskOnly = $false }
   }
 
@@ -174,14 +169,10 @@ if ($IsInteractive) {
     }
 
     Write-Host ""
-    if ($NormalWindow) {
-      $KioskModeInput = 'main'
-    } else {
-      Write-Host "kiosk モードを選択してください:"
-      Write-Host "  main  - 操作画面のみ (1画面)"
-      Write-Host "  dual  - 操作画面 + ダッシュボード (2画面、既定)"
-      $KioskModeInput = Read-Host "kiosk モード (そのままEnterで dual)"
-    }
+    Write-Host "kiosk モードを選択してください:"
+    Write-Host "  main  - 操作画面のみ (1画面)"
+    Write-Host "  dual  - 操作画面 + ダッシュボード (2画面、既定)"
+    $KioskModeInput = Read-Host "kiosk モード (そのままEnterで dual)"
     if (-not [string]::IsNullOrWhiteSpace($KioskModeInput)) {
       if ($KioskModeInput -in @('main', 'dual')) {
         $KioskMode = $KioskModeInput
@@ -264,11 +255,7 @@ if ($IsInteractive) {
   } else {
     Write-Host " LAN 固定IP    : なし（DHCPのまま）"
   }
-  if ($NormalWindow) {
-    Write-Host " 役割          : 通常操作のみ（操作画面を通常ウィンドウで開きます。サーバーは構築しません）"
-    Write-Host " 接続先サーバー: https://$KioskHost/#/"
-    Write-Host " メイン画面    : $MainGeometry  スケール: $MainScale"
-  } elseif ($KioskOnly) {
+  if ($KioskOnly) {
     Write-Host " 役割          : kiosk のみ（このPiにはサーバーを構築しません）"
     Write-Host " 接続先サーバー: https://$KioskHost/#/"
     Write-Host " メイン画面    : $MainGeometry  スケール: $MainScale"
@@ -295,10 +282,6 @@ if ($IsInteractive) {
   }
 }
 
-if ($NormalWindow) {
-  $KioskOnly = $true
-  $KioskMode = 'main'
-}
 if ($KioskOnly) {
   $StartKiosk = $true
   if ([string]::IsNullOrWhiteSpace($KioskHost) -or $KioskHost -eq 'localhost') {
@@ -320,7 +303,6 @@ $RemoteScriptPath = Join-Path $TempRoot 'mccb-manager-remote-deploy.sh'
 $RemoteZip = '/tmp/mccb-manager-deploy.zip'
 $RemoteScriptFile = '/tmp/mccb-manager-remote-deploy.sh'
 $StartKioskValue = if ($StartKiosk.IsPresent) { '1' } else { '0' }
-$MainKioskValue = if ($NormalWindow) { '0' } else { '1' }
 $EnableServerValue = if ($EnableServer) { '1' } else { '0' }
 $BootstrapLiteValue = if ($BootstrapLite.IsPresent) { '1' } else { '0' }
 $InstallJapaneseInputValue = if ($BootstrapLite) { '1' } else { '0' }
@@ -589,7 +571,6 @@ DISPLAY_SLEEP_MODE="${17}"
 IDLE_SLEEP_MINUTES="${18}"
 SLEEP_START_TIME="${19}"
 SLEEP_END_TIME="${20}"
-MAIN_KIOSK="${21}"
 REMOTE_ZIP="/tmp/mccb-manager-deploy.zip"
 STAGE_DIR="/tmp/mccb-manager-deploy-$(id -u)-$$"
 
@@ -655,7 +636,6 @@ APP_DIR="$APP_DIR" \
   ENABLE_KIOSK="$START_KIOSK" \
   ENABLE_SERVER="$ENABLE_SERVER" \
   KIOSK_MODE="$KIOSK_MODE" \
-  MAIN_KIOSK="$MAIN_KIOSK" \
   MAIN_GEOMETRY="$MAIN_GEOMETRY" \
   DASHBOARD_GEOMETRY="$DASHBOARD_GEOMETRY" \
   MAIN_SCALE="$MAIN_SCALE" \
@@ -743,7 +723,7 @@ fi
   Invoke-NativeCommandWithRetry `
     -Action 'remote deploy' `
     -Command 'ssh' `
-    -Arguments (@('-tt', '-p', "$Port") + $SshIdentityOptions + $SshOptions + @($Target, "bash '$RemoteScriptFile' '$AppDir' '$StartKioskValue' '$BootstrapLiteValue' '$InstallJapaneseInputValue' '$InstallNodeValue' '$KioskMode' '$MainGeometry' '$DashboardGeometry' '$MainScale' '$DashboardScale' '$KioskHost' '$StaticIp' '$StaticGateway' '$StaticDns' '$StaticConnection' '$EnableServerValue' '$DisplaySleepMode' '$IdleSleepMinutes' '$SleepStartTime' '$SleepEndTime' '$MainKioskValue'")) `
+    -Arguments (@('-tt', '-p', "$Port") + $SshIdentityOptions + $SshOptions + @($Target, "bash '$RemoteScriptFile' '$AppDir' '$StartKioskValue' '$BootstrapLiteValue' '$InstallJapaneseInputValue' '$InstallNodeValue' '$KioskMode' '$MainGeometry' '$DashboardGeometry' '$MainScale' '$DashboardScale' '$KioskHost' '$StaticIp' '$StaticGateway' '$StaticDns' '$StaticConnection' '$EnableServerValue' '$DisplaySleepMode' '$IdleSleepMinutes' '$SleepStartTime' '$SleepEndTime'")) `
     -MaxAttempts 2
 
   Write-Host ""
