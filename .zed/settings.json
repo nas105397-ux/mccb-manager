@@ -1,7 +1,16 @@
 {
   "terminal": {
     "shell": {
-      "program": "powershell.exe"
+      "program": "pwsh.exe"
+    }
+  },
+  "languages": {
+    "JavaScript": {
+      "format_on_save": "on",
+      "formatter": [],
+      "code_actions_on_format": {
+        "source.fixAll.eslint": true
+      }
     }
   }
 }
