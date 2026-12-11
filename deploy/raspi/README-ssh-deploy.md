@@ -205,6 +205,26 @@ sudo STATIC_IP=192.168.40.111/24 STATIC_GATEWAY=192.168.40.1 STATIC_DNS=192.168.
 
 2 LAN構成（OA LANと現場LANを分離する運用）は [Raspberry Pi OA LAN 接続設定案](../../docs/raspberry-pi-oalan-settings.md) を参照してください。
 
+## 画面を開ける端末を絞る
+
+nginx は、許可した端末からの接続だけを受け付けます（それ以外は `403 Forbidden`）。許可リストは `/etc/nginx/mccb-allowed-clients.conf` です。
+
+- 何も指定しない初回デプロイでは、Raspberry Pi がつながっている LAN（固定IPを指定したときはその LAN も）を許可します。
+- 別のネットワークの PC からも開く場合は、`-AllowedClients` でネットワークか IP をカンマ区切りで指定します。指定すると許可リストを作り直します。
+
+```powershell
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk -AllowedClients "192.168.40.0/24,192.168.10.0/24"
+```
+
+- 指定しない再デプロイでは、今の許可リストをそのまま使います。Raspberry Pi 上で直接直すこともできます。
+
+```bash
+sudo nano /etc/nginx/mccb-allowed-clients.conf
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+操作ログには、操作した端末の IP が「（端末: 192.168.40.121）」のように残ります。
+
 ## kiosk 画面構成を選ぶ
 
 kiosk が開くURLのホスト/IPは既定で `localhost` です。サーバー + kiosk の Pi では、このRaspberry Pi自身が動かすアプリを表示するため、LAN側のIPを意識せず `localhost` のままで問題ありません（kiosk のみの Pi は下記のとおりサーバー側のIPを指定します）。
@@ -439,6 +459,8 @@ systemctl --user status mccb-kiosk.service
 ```
 
 ## kiosk 画面が出ない場合
+
+kiosk の Pi では、現場のキーボードから Ctrl+Alt+F1 などでコンソールへ切り替えられないようにしています（自動ログインもしません）。Pi の中を調べるときは、PC から SSH で入ってください。
 
 アプリサーバーが起動していて画面だけ出ない場合は、最小XまたはChromium kioskを確認します。
 

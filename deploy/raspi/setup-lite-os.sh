@@ -4,7 +4,6 @@ set -euo pipefail
 TARGET_USER="${TARGET_USER:-$USER}"
 INSTALL_KIOSK="${INSTALL_KIOSK:-1}"
 INSTALL_JAPANESE_INPUT="${INSTALL_JAPANESE_INPUT:-1}"
-ENABLE_AUTOLOGIN="${ENABLE_AUTOLOGIN:-1}"
 SKIP_APT="${SKIP_APT:-0}"
 ENABLE_SERVER="${ENABLE_SERVER:-1}"
 INSTALL_NODE="${INSTALL_NODE:-1}"
@@ -197,15 +196,6 @@ XMODIFIERS=@im=fcitx
 IME_ENV
 
   chown -R "$TARGET_USER:$TARGET_USER" "$USER_HOME/.config/fcitx5" "$USER_HOME/.config/environment.d"
-fi
-
-if [ "$ENABLE_AUTOLOGIN" = "1" ]; then
-  mkdir -p /etc/systemd/system/getty@tty1.service.d
-  cat >/etc/systemd/system/getty@tty1.service.d/autologin.conf <<SERVICE
-[Service]
-ExecStart=
-ExecStart=-/sbin/agetty --autologin $TARGET_USER --noclear %I \$TERM
-SERVICE
 fi
 
 loginctl enable-linger "$TARGET_USER" || true

@@ -10,6 +10,7 @@ OA LAN と現場 LAN を切り離し、メイン Raspberry Pi 上の MCCB Manage
 - OA LAN と現場 LAN は別 IP セグメントにします。
 - Raspberry Pi はルーター、NAT、ブリッジとして使いません。
 - OA LAN 側から公開するサービスは Nginx の HTTPS `443/tcp` を基本にし、接続元は許可した固定 IP だけに限定します。
+  nginx 側の許可リストは `/etc/nginx/mccb-allowed-clients.conf` です。OA LAN の PC がルーターの先の別ネットワークにある場合は、デプロイ時に `-AllowedClients` で指定します（[SSH デプロイ](../deploy/raspi/README-ssh-deploy.md)の「画面を開ける端末を絞る」）。
 - 現場 LAN 側から公開するサービスは Nginx の HTTPS `443/tcp` を基本にします。
 - Express は `127.0.0.1:5000` だけで待ち受け、LAN へ直接公開しません。
 - SSH は保守端末の固定 IP からだけ許可します。

@@ -122,6 +122,7 @@ Windows PC から最新版を送ります。
 | --- | --- |
 | 画面が古いまま | PC・タブレットはブラウザを再読み込み。現場の画面は `systemctl --user restart mccb-kiosk.service` |
 | 画面が開かない | `systemctl status mccb-manager.service` と `systemctl status nginx` で動いているか見る |
+| `403 Forbidden` と出る | その端末の IP が許可されていない。`/etc/nginx/mccb-allowed-clients.conf` に足して `sudo nginx -t && sudo systemctl reload nginx`（[SSH デプロイ](../deploy/raspi/README-ssh-deploy.md)の「画面を開ける端末を絞る」） |
 | nginx の Welcome 画面が出る | `sudo nginx -t` のあと `sudo systemctl reload nginx` |
 | 現場の画面（kiosk）が出ない | `systemctl status mccb-xsession.service` と `systemctl --user status mccb-kiosk.service` |
 | 印刷できない | 管理画面の印刷設定でテスト印刷する。PC・タブレットからは下の証明書の登録が必要 |

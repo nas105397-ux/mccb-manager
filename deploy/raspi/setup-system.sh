@@ -209,6 +209,31 @@ SSL_CONFIG
     fi
   fi
 
+  # 接続を許す端末。指定があれば作り直し、無ければ初回だけ Pi がつながっている LAN から作る（手で直した内容は残す）。
+  ALLOWED_CLIENTS_FILE=/etc/nginx/mccb-allowed-clients.conf
+  if [ -n "${MCCB_ALLOWED_CLIENTS:-}" ] || ! sudo test -f "$ALLOWED_CLIENTS_FILE"; then
+    CLIENTS="${MCCB_ALLOWED_CLIENTS:-}"
+    if [ -z "$CLIENTS" ]; then
+      CLIENTS="$(ip -4 route show proto kernel scope link | awk '{print $1}')"
+      if [ -n "${MCCB_STATIC_IP:-}" ]; then
+        CLIENTS="$CLIENTS $(python3 -c 'import ipaddress,sys; print(ipaddress.ip_interface(sys.argv[1] if "/" in sys.argv[1] else sys.argv[1] + "/24").network)' "$MCCB_STATIC_IP")"
+      fi
+    fi
+    ALLOW_LINES=""
+    for CLIENT in $(echo "$CLIENTS" | tr ',; ' '\n\n\n' | sort -u); do
+      if ! [[ "$CLIENT" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?$ ]]; then
+        echo "Invalid allowed client: $CLIENT (use IP or CIDR, e.g. 192.168.40.0/24)" >&2
+        exit 1
+      fi
+      ALLOW_LINES="${ALLOW_LINES}allow $CLIENT;"$'\n'
+    done
+    printf '%s\n%sallow 127.0.0.1;\ndeny all;\n' \
+      "# MCCB Manager: 画面を開ける端末。変更後は sudo nginx -t && sudo systemctl reload nginx" \
+      "$ALLOW_LINES" | sudo tee "$ALLOWED_CLIENTS_FILE" >/dev/null
+  fi
+  echo "Allowed clients ($ALLOWED_CLIENTS_FILE):"
+  sudo grep '^allow' "$ALLOWED_CLIENTS_FILE" | sed 's/^/  /'
+
   sudo cp deploy/nginx/mccb-manager.conf /etc/nginx/sites-available/mccb-manager
   if [ ! -e /etc/nginx/sites-enabled/mccb-manager ]; then
     sudo ln -s /etc/nginx/sites-available/mccb-manager /etc/nginx/sites-enabled/mccb-manager
@@ -245,7 +270,23 @@ sudo systemctl restart mccb-star-webusb.service || true
 
 fi
 
+# 現場のキーボードからシェルに入れないよう、tty1 の自動ログインを外す（kiosk の画面は tty7 の X で動くので不要）。
+AUTOLOGIN_CONF=/etc/systemd/system/getty@tty1.service.d/autologin.conf
+if [ -e "$AUTOLOGIN_CONF" ]; then
+  sudo rm -f "$AUTOLOGIN_CONF"
+  sudo systemctl daemon-reload
+  sudo systemctl restart getty@tty1.service || true
+fi
+
 if [ "$ENABLE_KIOSK" = "1" ]; then
+  # Ctrl+Alt+F1 などで X からコンソールへ切り替えたり、Ctrl+Alt+Backspace で X を落としたりできないようにする。
+  sudo mkdir -p /etc/X11/xorg.conf.d
+  sudo tee /etc/X11/xorg.conf.d/10-mccb-kiosk-lockdown.conf >/dev/null <<'XORG'
+Section "ServerFlags"
+    Option "DontVTSwitch" "true"
+    Option "DontZap" "true"
+EndSection
+XORG
   if command -v chromium-browser >/dev/null 2>&1 || command -v chromium >/dev/null 2>&1; then
     if command -v xset >/dev/null 2>&1; then
       loginctl enable-linger "$USER" || true

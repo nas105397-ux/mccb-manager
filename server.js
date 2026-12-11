@@ -1,4 +1,5 @@
 // MCCB ManagerのHTTPサーバー。SQLite永続化、依頼割当、SPA配信を担当する。
+import { AsyncLocalStorage } from "node:async_hooks";
 import express from "express";
 import crypto from "crypto";
 import fs from "fs";
@@ -48,6 +49,10 @@ const largeJson = express.json({ limit: "50mb" });
 const smallJson = express.json({ limit: "1mb" });
 app.use((req, res, next) => (req.path.startsWith("/api/admin/") ? largeJson : smallJson)(req, res, next));
 app.disable("x-powered-by");
+
+// どの端末からの操作かを操作ログに残すため、リクエストごとに接続元 IP を持ち回る。
+const requestContext = new AsyncLocalStorage();
+app.use((req, res, next) => requestContext.run({ ip: String(req.ip || "").replace(/^::ffff:/, "") }, next));
 
 // ESモジュール環境用の __dirname 互換定義
 const __filename = fileURLToPath(import.meta.url);
@@ -171,9 +176,10 @@ function createUpdatedLogs(type, message, currentLogs, maxSize) {
 
 // 現在のログと保持件数設定を読み、新しいログを先頭に積んだ配列を返す。保存は呼び出し側で行う。
 function appendLog(type, message) {
+  const ip = requestContext.getStore()?.ip;
   return createUpdatedLogs(
     type,
-    message,
+    ip ? `${message}（端末: ${ip}）` : message,
     store.readCollection("logs"),
     store.readCollection("logSettings")?.maxSize || DEFAULT_MAX_SIZE,
   );

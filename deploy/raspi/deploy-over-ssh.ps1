@@ -45,7 +45,10 @@
 
   [string]$StaticDns = '',
 
-  [string]$StaticConnection = ''
+  [string]$StaticConnection = '',
+
+  # 画面を開ける端末の IP/ネットワーク（カンマ区切り）。省略時は Pi がつながっている LAN だけを許可する。
+  [string]$AllowedClients = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -571,6 +574,7 @@ DISPLAY_SLEEP_MODE="${17}"
 IDLE_SLEEP_MINUTES="${18}"
 SLEEP_START_TIME="${19}"
 SLEEP_END_TIME="${20}"
+ALLOWED_CLIENTS="${21}"
 REMOTE_ZIP="/tmp/mccb-manager-deploy.zip"
 STAGE_DIR="/tmp/mccb-manager-deploy-$(id -u)-$$"
 
@@ -645,6 +649,8 @@ APP_DIR="$APP_DIR" \
   IDLE_SLEEP_MINUTES="$IDLE_SLEEP_MINUTES" \
   SLEEP_START_TIME="$SLEEP_START_TIME" \
   SLEEP_END_TIME="$SLEEP_END_TIME" \
+  MCCB_ALLOWED_CLIENTS="$ALLOWED_CLIENTS" \
+  MCCB_STATIC_IP="$STATIC_IP" \
   bash deploy/raspi/setup-system.sh
 
 if [ "$START_KIOSK" = "1" ]; then
@@ -723,7 +729,7 @@ fi
   Invoke-NativeCommandWithRetry `
     -Action 'remote deploy' `
     -Command 'ssh' `
-    -Arguments (@('-tt', '-p', "$Port") + $SshIdentityOptions + $SshOptions + @($Target, "bash '$RemoteScriptFile' '$AppDir' '$StartKioskValue' '$BootstrapLiteValue' '$InstallJapaneseInputValue' '$InstallNodeValue' '$KioskMode' '$MainGeometry' '$DashboardGeometry' '$MainScale' '$DashboardScale' '$KioskHost' '$StaticIp' '$StaticGateway' '$StaticDns' '$StaticConnection' '$EnableServerValue' '$DisplaySleepMode' '$IdleSleepMinutes' '$SleepStartTime' '$SleepEndTime'")) `
+    -Arguments (@('-tt', '-p', "$Port") + $SshIdentityOptions + $SshOptions + @($Target, "bash '$RemoteScriptFile' '$AppDir' '$StartKioskValue' '$BootstrapLiteValue' '$InstallJapaneseInputValue' '$InstallNodeValue' '$KioskMode' '$MainGeometry' '$DashboardGeometry' '$MainScale' '$DashboardScale' '$KioskHost' '$StaticIp' '$StaticGateway' '$StaticDns' '$StaticConnection' '$EnableServerValue' '$DisplaySleepMode' '$IdleSleepMinutes' '$SleepStartTime' '$SleepEndTime' '$AllowedClients'")) `
     -MaxAttempts 2
 
   Write-Host ""
