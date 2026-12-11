@@ -74,9 +74,10 @@ flowchart TB
 ```mermaid
 flowchart LR
   subgraph Api[Express API]
-    MccbApi["/api/mccb\n/api/mccb/version\n/api/mccb/:id"]
-    AdminApi["/api/admin/*\nCSV・マスター・ログ・バックアップ"]
+    MccbApi["/api/mccb\n/api/mccb/version\n/api/mccb/:id\n/api/mccbs"]
+    AdminApi["/api/admin/*\nログイン・CSV・マスター・ログ・バックアップ\n電気室マップ・kiosk スリープ"]
     RequestApi["/api/requests/*\n/api/draft-requests/*"]
+    KioskApi["/api/room-maps\n/api/kiosk/sleep-policy"]
   end
 
   subgraph Persistence[SQLite 永続化]
@@ -84,6 +85,7 @@ flowchart LR
     Cards[(child_cards\n子札状態)]
     Collections[(app_collections\n依頼・マスター・ログ等の JSON)]
     Meta[(app_meta\ndata_version)]
+    Maps[(room_maps\n電気室マップ画像)]
     Backup[(data/backups/\n世代管理)]
   end
 
@@ -97,9 +99,12 @@ flowchart LR
   MccbApi --> Meta
   AdminApi --> Meta
   RequestApi --> Meta
+  AdminApi --> Maps
+  KioskApi --> Maps
+  KioskApi --> Collections
 ```
 
-SQLite では、設備本体を `mccbs`、子札を `child_cards` に分離して保持します。部屋マスター、区分マスター、色設定、操作ログ、停電依頼、下書き依頼、依頼履歴、設備グループなどの横断データは `app_collections` に JSON として保存します。`app_meta` の `data_version` はクライアントの差分確認に使います。
+SQLite では、設備本体を `mccbs`、子札を `child_cards` に分離して保持します。部屋マスター、区分マスター、色設定、操作ログ、停電依頼、下書き依頼、依頼履歴、設備グループなどの横断データは `app_collections` に JSON として保存します。`app_meta` の `data_version` はクライアントの差分確認に使います。管理画面から追加した電気室マップの画像は `room_maps` に BLOB として保存し、DB バックアップ・復旧の対象にします。
 
 ## 通常同期フロー
 

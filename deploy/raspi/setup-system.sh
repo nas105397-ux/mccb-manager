@@ -218,7 +218,7 @@ SSL_CONFIG
   sudo nginx -t
   sudo systemctl reload nginx
 else
-  echo "nginx is not installed. Skipping HTTPS reverse proxy; use http://<raspberry-pi-ip>:5000/#/."
+  echo "nginx is not installed. Skipping HTTPS reverse proxy; the app is reachable only from this Pi at http://localhost:5000/#/."
 fi
 
 chmod +x deploy/raspi/install-star-webusb-driver.sh
@@ -307,9 +307,9 @@ Setup completed.
 
 App:
   https://$MCCB_SERVER_HOST/#/
-  http://<raspberry-pi-ip>:5000/#/
+  http://localhost:5000/#/  (this Pi only)
   https://$MCCB_SERVER_HOST/#/monitor
-  http://<raspberry-pi-ip>:5000/#/monitor
+  http://localhost:5000/#/monitor
 
 Kiosk display URL (this Raspberry Pi only):
   https://$MCCB_KIOSK_HOST/#/

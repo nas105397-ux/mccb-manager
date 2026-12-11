@@ -401,9 +401,11 @@ https://<Raspberry Pi IP>/#/monitor
 nginxなし:
 
 ```text
-http://<Raspberry Pi IP>:5000/#/
-http://<Raspberry Pi IP>:5000/#/monitor
+http://localhost:5000/#/
+http://localhost:5000/#/monitor
 ```
+
+アプリは `127.0.0.1:5000` だけで待ち受けるため、nginx が無いときは Raspberry Pi 本体（kiosk）からしか開けません。
 
 ## 注意
 

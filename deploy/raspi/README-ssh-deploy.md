@@ -2,7 +2,7 @@
 
 この手順は、Raspberry Pi OS Lite 64-bit 固定で、Raspberry Pi をインターネットへ接続しない運用を前提にしています。Raspberry Pi OS with Desktop（通常OS）は使用しません。
 
-PC 側でアプリをビルドし、`dist/`、サーバーファイル、`src/shared/`、`deploy/`、サーバ実行に必要な `node_modules` だけをまとめて SSH で Raspberry Pi へ転送します。Raspberry Pi 側のセットアップでは `apt`、NodeSource、`npm install` は実行しません。
+PC 側でアプリをビルドし、`dist/`、サーバーファイル、`src/shared/`、`deploy/`、サーバ実行に必要な `node_modules` だけをまとめて SSH で Raspberry Pi へ転送します。Raspberry Pi 側のセットアップでは `apt`、NodeSource、`npm install` は実行しません（`-BootstrapLite` を付けた初回セットアップだけは `apt` と NodeSource を使うため、インターネット接続が必要です）。
 
 Lite OS の初期セットアップは [Raspberry Pi OS Lite 導入手順](README-lite.md) を参照してください。
 日常操作、バックアップ、更新時の注意、トラブル確認は [取扱説明・運用ガイド](../../docs/operation-guide.md) を参照してください。
@@ -83,7 +83,7 @@ deploy\raspi\setup-ssh-key.cmd
 PowerShell から設定する場合:
 
 ```powershell
-.\deploy\raspi\setup-ssh-key.ps1 -Target pi@192.168.1.50
+.\deploy\raspi\setup-ssh-key.ps1 -Target pi@192.168.40.111
 ```
 
 この設定では、既定で Windows 側に `%USERPROFILE%\.ssh\mccb_manager_ed25519` を作成し、公開鍵を Raspberry Pi の `~/.ssh/authorized_keys` に追加します。登録時だけ Raspberry Pi の SSH パスワードを入力します。
@@ -91,7 +91,7 @@ PowerShell から設定する場合:
 通常のデプロイでは、この既定鍵があれば自動で使われます。別の鍵を使う場合:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -KeyPath "$HOME\.ssh\id_ed25519"
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -KeyPath "$HOME\.ssh\id_ed25519"
 ```
 
 ### PowerShell から直接実行する場合
@@ -99,31 +99,31 @@ PowerShell から設定する場合:
 リポジトリのルートで PowerShell を開いて、次を実行します。
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111
 ```
 
 初回セットアップもまとめて行う場合:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -BootstrapLite
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -BootstrapLite
 ```
 
 SSH ポートが 22 以外の場合:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -Port 2222
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -Port 2222
 ```
 
 配置先を変更する場合:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -AppDir '/home/pi/mccb-manager'
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -AppDir '/home/pi/mccb-manager'
 ```
 
 デプロイ直後に kiosk サービスも起動する場合:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -StartKiosk
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk
 ```
 
 Pi本体に画面を出さないサーバー専用運用では、`-StartKiosk` は付けません。
@@ -131,7 +131,7 @@ Pi本体に画面を出さないサーバー専用運用では、`-StartKiosk` �
 初回セットアップと kiosk 表示をまとめて行う場合:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -BootstrapLite -StartKiosk
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -BootstrapLite -StartKiosk
 ```
 
 `-BootstrapLite` は Raspberry Pi がインターネットへ接続できる初回セットアップ向けです。既定で Lite 用パッケージ、Node.js 24 以上、日本語入力（fcitx5-mozc）をインストールします。すでに Node.js を用意済みで、NodeSource へ接続したくない場合は `-NoInstallNode` を付けます。
@@ -143,13 +143,13 @@ MCCB Manager サーバーを動かす Raspberry Pi（メインPi）とは別に�
 サーバー + kiosk（このPi自身がアプリサーバーを動かし、この画面にもkiosk表示する）:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -StartKiosk -KioskHost localhost
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk -KioskHost localhost
 ```
 
 kiosk のみ（このPiにはサーバーを構築せず、別のPiのサーバーへ接続して画面表示だけ行う）:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.121 -KioskOnly -KioskHost 192.168.40.111
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.121 -KioskOnly -KioskHost 192.168.40.111
 ```
 
 `-KioskOnly` を付けると、`-KioskHost` にはこのPi自身ではなく、接続先となるメインPi（サーバー側）のホスト名/IPを指定します。省略した既定値の `localhost` のままでは接続先が無いためエラーになります。
@@ -159,7 +159,7 @@ kiosk のみ（このPiにはサーバーを構築せず、別のPiのサーバ�
 初回セットアップも同時に行う場合:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.121 -BootstrapLite -KioskOnly -KioskHost 192.168.40.111
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.121 -BootstrapLite -KioskOnly -KioskHost 192.168.40.111
 ```
 
 対話モードでクリック実行する場合は、「Pi の役割」の質問で `3) kiosk のみ` を選ぶと、同じ設定を対話形式で行えます。
@@ -168,22 +168,24 @@ kiosk のみ（このPiにはサーバーを構築せず、別のPiのサーバ�
 
 ## LAN固定IPを設定する
 
-`-BootstrapLite` による初回セットアップ時に、Raspberry PiのLANアドレスを固定IPにできます。指定しない場合はDHCPのままです。
+`-StaticIp` を付けてデプロイすると、Raspberry PiのLANアドレスを固定IPにできます（`-BootstrapLite` の有無は問いません）。指定しない場合はDHCPのままです。マスク（`/24` など）を省略すると `/24` を補います。
+
+接続名（`-StaticConnection`）を省略すると、最初に見つかった**有線LAN**の接続に設定します（無ければ接続中のもの）。有線LANが2つある 2 LAN構成では、意図しない側に設定されることがあるため、必ず `-StaticConnection` で接続名を指定してください。
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -BootstrapLite -StaticIp 192.168.1.50/24 -StaticGateway 192.168.1.1 -StaticDns 192.168.1.1
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -BootstrapLite -StaticIp 192.168.40.111/24 -StaticGateway 192.168.40.1 -StaticDns 192.168.40.1
 ```
 
 対象のネットワーク接続名を明示したい場合:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -BootstrapLite -StaticIp 192.168.1.50/24 -StaticConnection "Wired connection 1"
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -BootstrapLite -StaticIp 192.168.40.111/24 -StaticConnection "Wired connection 1"
 ```
 
 固定IPが今回の接続先アドレスと異なる場合、反映と同時にSSH接続が切れます。これは想定内の動作です。反映は数秒後にバックグラウンドで行われるため、デプロイ処理自体はSSH切断の影響を受けません。反映後は新しいIPで再接続してください。
 
 ```bash
-ssh pi@192.168.1.50
+ssh pi@192.168.40.111
 ```
 
 対話モードでクリック実行する場合も、初回セットアップを選択すると固定IPの設定を質問されます（不要なら空Enterでスキップ）。
@@ -192,23 +194,23 @@ Raspberry Pi側で後から手動設定・変更する場合:
 
 ```bash
 cd /home/pi/mccb-manager
-sudo STATIC_IP=192.168.1.50/24 STATIC_GATEWAY=192.168.1.1 STATIC_DNS=192.168.1.1 bash deploy/raspi/setup-static-ip.sh
+sudo STATIC_IP=192.168.40.111/24 STATIC_GATEWAY=192.168.40.1 STATIC_DNS=192.168.40.1 bash deploy/raspi/setup-static-ip.sh
 ```
 
 2 LAN構成（OA LANと現場LANを分離する運用）は [Raspberry Pi OA LAN 接続設定案](../../docs/raspberry-pi-oalan-settings.md) を参照してください。
 
 ## kiosk 画面構成を選ぶ
 
-kiosk が開くURLのホスト/IPは既定で `localhost` です。kiosk はこのRaspberry Pi自身が動かすアプリを表示するため、通常はLAN側のIPを意識せず `localhost` のままで問題ありません。
+kiosk が開くURLのホスト/IPは既定で `localhost` です。サーバー + kiosk の Pi では、このRaspberry Pi自身が動かすアプリを表示するため、LAN側のIPを意識せず `localhost` のままで問題ありません（kiosk のみの Pi は下記のとおりサーバー側のIPを指定します）。
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -StartKiosk -KioskHost localhost
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk -KioskHost localhost
 ```
 
 別のホスト名やIPを明示したい場合（証明書のSANに含まれる名前が必要です）:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -StartKiosk -KioskHost 192.168.1.50
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk -KioskHost 192.168.40.111
 ```
 
 kiosk 表示は、操作画面のみの `main` と、操作画面 + ダッシュボードの `dual` を選べます。
@@ -216,19 +218,19 @@ kiosk 表示は、操作画面のみの `main` と、操作画面 + ダッシュ
 操作画面のみ:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -StartKiosk -KioskMode main
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk -KioskMode main
 ```
 
 操作画面 + ダッシュボード:
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -StartKiosk -KioskMode dual
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk -KioskMode dual
 ```
 
 画面サイズと配置も変更できます。形式は `幅x高さ+X位置+Y位置` です。
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -StartKiosk -KioskMode dual -MainGeometry '1920x1080+0+0' -DashboardGeometry '1920x1080+1920+0'
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk -KioskMode dual -MainGeometry '1920x1080+0+0' -DashboardGeometry '1920x1080+1920+0'
 ```
 
 例:
@@ -268,7 +270,7 @@ DASHBOARD_SCALE=1.5
 kiosk が開くURLのホスト/IPを変更する場合（既定は `localhost`）:
 
 ```ini
-APP_URL=https://192.168.1.50
+APP_URL=https://192.168.40.111
 ```
 
 反映:
@@ -300,11 +302,11 @@ systemctl --user restart mccb-kiosk.service
 PowerShell から直接実行する場合は、`-DisplaySleepMode` などのパラメータで指定します。
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -StartKiosk -DisplaySleepMode schedule -SleepStartTime 22:00 -SleepEndTime 06:00
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk -DisplaySleepMode schedule -SleepStartTime 22:00 -SleepEndTime 06:00
 ```
 
 ```powershell
-.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.1.50 -StartKiosk -DisplaySleepMode both -IdleSleepMinutes 15 -SleepStartTime 22:00 -SleepEndTime 06:00
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk -DisplaySleepMode both -IdleSleepMinutes 15 -SleepStartTime 22:00 -SleepEndTime 06:00
 ```
 
 再デプロイせずに Raspberry Pi 側だけで設定を変更する場合は、`~/.config/mccb-kiosk/kiosk.env` を直接編集します。
@@ -316,8 +318,10 @@ nano ~/.config/mccb-kiosk/kiosk.env
 
 `DISPLAY_SLEEP_MODE` で動作を選びます。
 
+> 注意: kiosk はサーバーの `/api/kiosk/sleep-policy` を定期取得し、取得できればそちらを優先します（管理画面の「kiosk スリープ設定」）。サーバー側の初期値は `both`（無操作30分、20:00〜06:00）です。ここで設定する値は、サーバーへ接続できないときの予備です。サーバーが「終日スリープ期間」として `always` を返すこともあります。
+
 ```text
-off       常時点灯・スリープなし（既定）
+off       常時点灯・スリープなし（kiosk.env の既定）
 idle      無操作が続いたらスリープ
 schedule  指定した時刻の範囲でスリープ
 both      idle と schedule の両方を有効化
@@ -412,9 +416,11 @@ https://<Raspberry Pi IP>/#/monitor
 `nginx` が無い場合:
 
 ```text
-http://<Raspberry Pi IP>:5000/#/
-http://<Raspberry Pi IP>:5000/#/monitor
+http://localhost:5000/#/
+http://localhost:5000/#/monitor
 ```
+
+アプリは `127.0.0.1:5000` だけで待ち受けるため、nginx が無いときは Raspberry Pi 本体（kiosk）からしか開けません。他の PC やタブレットから使うには nginx が必要です。
 
 ## Raspberry Pi 側の状態確認
 

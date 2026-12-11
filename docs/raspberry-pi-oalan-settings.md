@@ -245,6 +245,8 @@ MCCB_CERT_EXTRA_DNS=mccb-manager.local \
 bash deploy/raspi/setup-system.sh
 ```
 
+注意: `setup-system.sh` を直接実行すると、kiosk のサービスも既定値（2画面・`localhost`・スリープ off）で作り直され、`mccb-manager` も再起動します。kiosk を使う Pi では、証明書を作り直したあとに PC から前回と同じオプションで再デプロイしてください。
+
 端末側には `/etc/ssl/certs/mccb-manager-selfsigned.crt` を信頼済み証明書として登録します。可能なら自己署名証明書ではなく、社内 CA で発行した証明書を使います。
 
 ## 動作確認
