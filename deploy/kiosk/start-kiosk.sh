@@ -247,7 +247,9 @@ fetch_sleep_policy() {
   fi
 
   local body
-  body="$(curl -fsSk --max-time 5 "$SLEEP_POLICY_URL" 2>/dev/null)" || return 1
+  # 自己署名証明書のため CA 検証は外し、代わりにデプロイ時に固定した公開鍵と一致するときだけ受け取る。
+  [ -n "${KIOSK_CERT_PIN:-}" ] || return 1
+  body="$(curl -fsSk --pinnedpubkey "sha256//$KIOSK_CERT_PIN" --max-time 5 "$SLEEP_POLICY_URL" 2>/dev/null)" || return 1
   [ -n "$body" ] || return 1
 
   local key value mode="" idle="" start="" end="" grace=""

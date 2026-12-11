@@ -158,9 +158,12 @@ CN = $LOCAL_HOSTNAME
 
 [v3_req]
 subjectAltName = @alt_names
-basicConstraints = critical,CA:TRUE
+# 端末に「信頼する証明書」として登録するため CA にしているが、鍵が漏れても
+# この Pi の名前・IP 以外の偽証明書は作れないよう nameConstraints で縛る。
+basicConstraints = critical,CA:TRUE,pathlen:0
 keyUsage = critical, digitalSignature, keyEncipherment, keyCertSign
 extendedKeyUsage = serverAuth
+nameConstraints = critical,@name_constraints
 
 [alt_names]
 DNS.1 = $LOCAL_HOSTNAME
@@ -188,6 +191,19 @@ SSL_CONFIG
       fi
     done
 
+    echo "[name_constraints]" >> "$OPENSSL_CONFIG"
+    NC_INDEX=0
+    while IFS= read -r ALT_NAME; do
+      case "$ALT_NAME" in
+        DNS.*) echo "permitted;DNS.$NC_INDEX = ${ALT_NAME#*= }" ;;
+        IP.*) echo "permitted;IP.$NC_INDEX = ${ALT_NAME#*= }/255.255.255.255" ;;
+        *) continue ;;
+      esac
+      NC_INDEX=$((NC_INDEX + 1))
+    done < <(sed -n '/^\[alt_names\]/,/^\[name_constraints\]/p' "$OPENSSL_CONFIG") >> "$OPENSSL_CONFIG.nc"
+    cat "$OPENSSL_CONFIG.nc" >> "$OPENSSL_CONFIG"
+    rm -f "$OPENSSL_CONFIG.nc"
+
     sudo openssl req -x509 -nodes -days 825 -newkey rsa:2048 \
       -keyout "$KEY_PATH" \
       -out "$CERT_PATH" \
@@ -197,6 +213,10 @@ SSL_CONFIG
     echo "Created HTTPS certificate:"
   else
     echo "Using existing HTTPS certificate:"
+    if ! openssl x509 -in "$CERT_PATH" -noout -ext nameConstraints 2>/dev/null | grep -q Permitted; then
+      echo "WARNING: この証明書は古い形式です（鍵が漏れると他サイトの偽証明書を作れます）。" >&2
+      echo "         -RegenerateCert を付けて再デプロイし、PC・タブレットに証明書を登録し直してください。" >&2
+    fi
   fi
   openssl x509 -in "$CERT_PATH" -noout -fingerprint -sha256 -dates || true
 
@@ -287,6 +307,21 @@ Section "ServerFlags"
     Option "DontZap" "true"
 EndSection
 XORG
+  # kiosk はサーバーの証明書の公開鍵だけを信頼する（他の証明書エラーは無視しない）。
+  # 同じ Pi の証明書はファイルから、kiosk のみの Pi はデプロイ時にサーバーから取得して固定する。
+  if [ "$MCCB_KIOSK_HOST" = "localhost" ] && sudo test -f /etc/ssl/certs/mccb-manager-selfsigned.crt; then
+    KIOSK_CERT_SOURCE="$(sudo cat /etc/ssl/certs/mccb-manager-selfsigned.crt)"
+  else
+    KIOSK_CERT_SOURCE="$(openssl s_client -connect "$MCCB_KIOSK_HOST:443" -servername "$MCCB_KIOSK_HOST" </dev/null 2>/dev/null || true)"
+  fi
+  KIOSK_CERT_PIN="$(printf '%s\n' "$KIOSK_CERT_SOURCE" | openssl x509 -pubkey -noout 2>/dev/null \
+    | openssl pkey -pubin -outform der 2>/dev/null | openssl dgst -sha256 -binary | base64)"
+  if [ -z "$KIOSK_CERT_SOURCE" ] || [ "$KIOSK_CERT_PIN" = "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=" ]; then
+    echo "Could not read the HTTPS certificate of $MCCB_KIOSK_HOST. Check that the server Pi is running and reachable, then deploy again." >&2
+    exit 1
+  fi
+  echo "kiosk trusts the server certificate key: sha256/$KIOSK_CERT_PIN"
+
   if command -v chromium-browser >/dev/null 2>&1 || command -v chromium >/dev/null 2>&1; then
     if command -v xset >/dev/null 2>&1; then
       loginctl enable-linger "$USER" || true
@@ -316,7 +351,8 @@ Environment=SLEEP_START_TIME=$SLEEP_START_TIME
 Environment=SLEEP_END_TIME=$SLEEP_END_TIME
 Environment=WAKE_GRACE_MINUTES=$WAKE_GRACE_MINUTES
 Environment=ENABLE_GPU_TUNING=0
-Environment="CHROMIUM_FLAGS=--disable-gpu-vsync --ignore-certificate-errors --unsafely-treat-insecure-origin-as-secure=https://$MCCB_KIOSK_HOST"
+Environment=KIOSK_CERT_PIN=$KIOSK_CERT_PIN
+Environment="CHROMIUM_FLAGS=--disable-gpu-vsync --ignore-certificate-errors-spki-list=$KIOSK_CERT_PIN --unsafely-treat-insecure-origin-as-secure=https://$MCCB_KIOSK_HOST"
 EnvironmentFile=-%h/.config/mccb-kiosk/kiosk.env
 ExecStartPre=/bin/sleep 8
 ExecStartPre=-/usr/bin/xset s off

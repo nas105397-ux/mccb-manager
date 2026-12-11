@@ -225,6 +225,19 @@ sudo nginx -t && sudo systemctl reload nginx
 
 操作ログには、操作した端末の IP が「（端末: 192.168.40.121）」のように残ります。
 
+## HTTPS 証明書を作り直す
+
+証明書は、この Raspberry Pi の名前と IP にしか使えない形で作ります（鍵が漏れても、他のサイトの偽証明書は作れません）。この形になる前に作った証明書が残っている場合は、デプロイ時に `WARNING: この証明書は古い形式です` と出ます。そのときは一度だけ `-RegenerateCert` を付けて作り直します。
+
+```powershell
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111 -StartKiosk -RegenerateCert
+```
+
+作り直したあとは、次が必要です。
+
+- PC・タブレット: 新しい証明書を「信頼する証明書」として登録し直す（古いものは削除）。
+- kiosk のみの Pi: もう一度デプロイする。kiosk は、デプロイ時に読み取ったサーバー証明書の鍵だけを信頼するためです（違う証明書の偽サーバーにはつながりません）。サーバーの Pi が動いていないと、kiosk のみのデプロイは止まります。
+
 ## kiosk 画面構成を選ぶ
 
 kiosk が開くURLのホスト/IPは既定で `localhost` です。サーバー + kiosk の Pi では、このRaspberry Pi自身が動かすアプリを表示するため、LAN側のIPを意識せず `localhost` のままで問題ありません（kiosk のみの Pi は下記のとおりサーバー側のIPを指定します）。

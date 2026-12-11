@@ -48,7 +48,10 @@
   [string]$StaticConnection = '',
 
   # 画面を開ける端末の IP/ネットワーク（カンマ区切り）。省略時は Pi がつながっている LAN だけを許可する。
-  [string]$AllowedClients = ''
+  [string]$AllowedClients = '',
+
+  # HTTPS 証明書を作り直す（PC・タブレット・kiosk のみの Pi は登録・再デプロイが必要）。
+  [switch]$RegenerateCert
 )
 
 $ErrorActionPreference = 'Stop'
@@ -307,6 +310,7 @@ $RemoteZip = '/tmp/mccb-manager-deploy.zip'
 $RemoteScriptFile = '/tmp/mccb-manager-remote-deploy.sh'
 $StartKioskValue = if ($StartKiosk.IsPresent) { '1' } else { '0' }
 $EnableServerValue = if ($EnableServer) { '1' } else { '0' }
+$RegenerateCertValue = if ($RegenerateCert.IsPresent) { '1' } else { '0' }
 $BootstrapLiteValue = if ($BootstrapLite.IsPresent) { '1' } else { '0' }
 $InstallJapaneseInputValue = if ($BootstrapLite) { '1' } else { '0' }
 $InstallNodeValue = if ($NoInstallNode.IsPresent) { '0' } else { '1' }
@@ -575,6 +579,7 @@ IDLE_SLEEP_MINUTES="${18}"
 SLEEP_START_TIME="${19}"
 SLEEP_END_TIME="${20}"
 ALLOWED_CLIENTS="${21}"
+REGENERATE_CERT="${22}"
 REMOTE_ZIP="/tmp/mccb-manager-deploy.zip"
 STAGE_DIR="/tmp/mccb-manager-deploy-$(id -u)-$$"
 
@@ -651,6 +656,7 @@ APP_DIR="$APP_DIR" \
   SLEEP_END_TIME="$SLEEP_END_TIME" \
   MCCB_ALLOWED_CLIENTS="$ALLOWED_CLIENTS" \
   MCCB_STATIC_IP="$STATIC_IP" \
+  MCCB_REGENERATE_CERT="$REGENERATE_CERT" \
   bash deploy/raspi/setup-system.sh
 
 if [ "$START_KIOSK" = "1" ]; then
@@ -729,7 +735,7 @@ fi
   Invoke-NativeCommandWithRetry `
     -Action 'remote deploy' `
     -Command 'ssh' `
-    -Arguments (@('-tt', '-p', "$Port") + $SshIdentityOptions + $SshOptions + @($Target, "bash '$RemoteScriptFile' '$AppDir' '$StartKioskValue' '$BootstrapLiteValue' '$InstallJapaneseInputValue' '$InstallNodeValue' '$KioskMode' '$MainGeometry' '$DashboardGeometry' '$MainScale' '$DashboardScale' '$KioskHost' '$StaticIp' '$StaticGateway' '$StaticDns' '$StaticConnection' '$EnableServerValue' '$DisplaySleepMode' '$IdleSleepMinutes' '$SleepStartTime' '$SleepEndTime' '$AllowedClients'")) `
+    -Arguments (@('-tt', '-p', "$Port") + $SshIdentityOptions + $SshOptions + @($Target, "bash '$RemoteScriptFile' '$AppDir' '$StartKioskValue' '$BootstrapLiteValue' '$InstallJapaneseInputValue' '$InstallNodeValue' '$KioskMode' '$MainGeometry' '$DashboardGeometry' '$MainScale' '$DashboardScale' '$KioskHost' '$StaticIp' '$StaticGateway' '$StaticDns' '$StaticConnection' '$EnableServerValue' '$DisplaySleepMode' '$IdleSleepMinutes' '$SleepStartTime' '$SleepEndTime' '$AllowedClients' '$RegenerateCertValue'")) `
     -MaxAttempts 2
 
   Write-Host ""

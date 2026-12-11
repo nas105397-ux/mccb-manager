@@ -58,6 +58,7 @@ if [ "$SKIP_APT" != "1" ]; then
       openbox \
       x11-xserver-utils \
       dbus-x11 \
+      openssl \
       chromium
   fi
 

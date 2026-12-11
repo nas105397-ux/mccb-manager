@@ -212,7 +212,7 @@ function releaseReservedCard(mccbList, reserveInfo, workerName) {
 function createIssueRequestFromDraft(draftRequest) {
   return {
     ...draftRequest,
-    id: `REQ-${Date.now()}`,
+    id: resolveRequestId(),
     timestamp: getTimestamp(),
   };
 }
@@ -455,7 +455,9 @@ process.once("SIGTERM", () => shutdown("SIGTERM"));
 // ==========================================
 
 // shortcut: 管理者セッションはメモリだけで持つ。サーバー再起動で管理者は入り直しが必要。
-const adminSessions = new Set();
+// 共用 PC で入りっぱなしにならないよう、操作が途切れて 30 分たったら無効にする（token → 期限）。
+const ADMIN_IDLE_MS = 30 * 60 * 1000;
+const adminSessions = new Map();
 
 const sha256 = (value) => crypto.createHash("sha256").update(String(value ?? "")).digest();
 const isAdminPassword = (input) => crypto.timingSafeEqual(sha256(input), sha256(ADMIN_PASSWORD));
@@ -465,7 +467,13 @@ const readAdminToken = (req) =>
 // 管理系の書き込みは、パスワードで入った端末だけに許可する。
 // SameSite=Strict の cookie なので、他サイトのページから呼ばれても通らない。
 function requireAdmin(req, res, next) {
-  if (adminSessions.has(readAdminToken(req))) return next();
+  const token = readAdminToken(req);
+  const now = Date.now();
+  for (const [key, expiresAt] of adminSessions) if (expiresAt <= now) adminSessions.delete(key);
+  if (adminSessions.has(token)) {
+    adminSessions.set(token, now + ADMIN_IDLE_MS);
+    return next();
+  }
   res.status(401).json({ error: "管理者ログインが必要です。管理者モードに入り直してください。" });
 }
 
@@ -490,8 +498,9 @@ app.post("/api/admin/login", (req, res) => {
   }
   loginFailures.delete(req.ip);
   const token = crypto.randomUUID();
-  adminSessions.add(token);
-  res.cookie(ADMIN_COOKIE, token, { httpOnly: true, sameSite: "strict", path: "/api" });
+  adminSessions.set(token, Date.now() + ADMIN_IDLE_MS);
+  // nginx 経由（HTTPS）では Secure を付け、HTTP へは cookie を送らせない。
+  res.cookie(ADMIN_COOKIE, token, { httpOnly: true, sameSite: "strict", path: "/api", secure: req.secure });
   res.json({ status: "success" });
 });
 
@@ -511,6 +520,42 @@ const findMissingRequestField = ({ workerName, workContent }) => {
   if (typeof workerName !== "string" || !workerName.trim()) return "作業者名を入力してください。";
   if (typeof workContent !== "string" || !workContent.trim()) return "作業内容を入力してください。";
   return null;
+};
+
+// 依頼として保存するのは、この入力項目だけ。ID・日時・割当結果などはサーバーで決める。
+const REQUEST_TEXT_MAX = 500;
+const REQUEST_TARGET_MAX = 1000;
+const isShortString = (value, max = REQUEST_TEXT_MAX) => typeof value === "string" && value.length <= max;
+const readRequestInput = (body) => {
+  const { workerName = "", workContent = "", targetMccbIds, dummyNames = {} } = body || {};
+  if (
+    !isShortString(workerName) ||
+    !isShortString(workContent) ||
+    !Array.isArray(targetMccbIds) ||
+    targetMccbIds.length > REQUEST_TARGET_MAX ||
+    !targetMccbIds.every((id) => isShortString(id, 100)) ||
+    !dummyNames || typeof dummyNames !== "object" || Array.isArray(dummyNames)
+  ) {
+    return null;
+  }
+  const targetIds = [...new Set(targetMccbIds)];
+  const cleanDummyNames = Object.fromEntries(
+    targetIds
+      .filter((id) => Object.hasOwn(dummyNames, id) && isShortString(dummyNames[id], 100))
+      .map((id) => [id, dummyNames[id]]),
+  );
+  return { workerName, workContent, targetMccbIds: targetIds, dummyNames: cleanDummyNames };
+};
+// プレビューで見せた番号を使えるよう、形式が正しく未使用の依頼番号だけを受け入れる。
+const resolveRequestId = (requestedId) => {
+  const usedIds = new Set([
+    ...(store.readCollection("requests") || []),
+    ...(store.readCollection("requestHistory") || []),
+  ].map((request) => request?.id));
+  if (/^REQ-\d{13}$/.test(String(requestedId)) && !usedIds.has(requestedId)) return requestedId;
+  let id = `REQ-${Date.now()}`;
+  for (let n = Date.now(); usedIds.has(id); id = `REQ-${++n}`);
+  return id;
 };
 
 /** 設備マスタ＆ステータスデータの取得 (GET) */
@@ -1187,10 +1232,11 @@ app.get("/api/kiosk/sleep-policy", (req, res) => {
 // プレビューは割当をシミュレーションするだけで、DBの札状態は変更しない。
 app.post("/api/requests/preview", (req, res) => {
   try {
-    const previewRequest = req.body?.request;
-    if (!previewRequest || !Array.isArray(previewRequest.targetMccbIds)) {
+    const previewInput = readRequestInput(req.body?.request);
+    if (!previewInput) {
       return res.status(400).json({ error: "依頼プレビューデータが不正です。" });
     }
+    const previewRequest = { ...previewInput, id: String(req.body.request.id ?? "") };
 
     const { finalRequest, currentMccbList } = requestAssignmentService.buildRequestAssignment(previewRequest);
 
@@ -1209,12 +1255,17 @@ app.post("/api/requests/preview", (req, res) => {
 // 本発行時に初めて子札を確保し、依頼と変更MCCBを永続化する。
 app.post("/api/requests", (req, res) => {
   try {
-    const newRequest = req.body?.request;
-    if (!newRequest || !Array.isArray(newRequest.targetMccbIds)) {
+    const requestInput = readRequestInput(req.body?.request);
+    if (!requestInput) {
       return res.status(400).json({ error: "依頼データが不正です。" });
     }
-    const missingField = findMissingRequestField(newRequest);
+    const missingField = findMissingRequestField(requestInput);
     if (missingField) return res.status(400).json({ error: missingField });
+    const newRequest = {
+      ...requestInput,
+      id: resolveRequestId(req.body.request.id),
+      timestamp: getTimestamp(),
+    };
     const {
       currentRequests,
       beforeMccbList,
@@ -1259,8 +1310,8 @@ app.post("/api/requests", (req, res) => {
 // 仮発行は入力内容のみ保存し、issue時点の最新空き状況で割当をやり直す。
 app.post("/api/draft-requests", (req, res) => {
   try {
-    const draftRequest = req.body?.request;
-    if (!draftRequest || !Array.isArray(draftRequest.targetMccbIds)) {
+    const draftRequest = readRequestInput(req.body?.request);
+    if (!draftRequest) {
       return res.status(400).json({ error: "仮発行依頼データが不正です。" });
     }
 
@@ -1357,17 +1408,14 @@ app.patch("/api/draft-requests/:id", (req, res) => {
       return res.status(404).json({ error: "対象の仮発行依頼が見つかりません。" });
     }
 
-    const { workerName, workContent, targetMccbIds, dummyNames } = req.body || {};
-    if (!Array.isArray(targetMccbIds) || targetMccbIds.length === 0) {
+    const draftInput = readRequestInput(req.body);
+    if (!draftInput) {
+      return res.status(400).json({ error: "仮発行依頼データが不正です。" });
+    }
+    if (draftInput.targetMccbIds.length === 0) {
       return res.status(400).json({ error: "停電対象設備を1件以上選択してください。" });
     }
-    const updatedDraft = {
-      ...currentDrafts[draftIndex],
-      workerName,
-      workContent,
-      targetMccbIds,
-      dummyNames: dummyNames || {},
-    };
+    const updatedDraft = { ...currentDrafts[draftIndex], ...draftInput };
 
     const draftRequests = [...currentDrafts];
     draftRequests[draftIndex] = updatedDraft;
@@ -1436,6 +1484,9 @@ app.patch("/api/requests/:id", (req, res) => {
     const missingField = findMissingRequestField(req.body || {});
     if (missingField) return res.status(400).json({ error: missingField });
     const { workerName, workContent } = req.body;
+    if (!isShortString(workerName) || !isShortString(workContent)) {
+      return res.status(400).json({ error: "作業者名・作業内容が長すぎます。" });
+    }
 
     const affectedMccbIds = Object.values(targetRequest.reservedCards || {})
       .map((resInfo) => resInfo?.actualMccbId)
