@@ -140,6 +140,12 @@ Pi本体に画面を出さないサーバー専用運用では、`-StartKiosk` �
 
 MCCB Manager サーバーを動かす Raspberry Pi（メインPi）とは別に、現場にサーバーを持たず、メインPiのMCCB Managerサーバーへ接続して画面を表示するだけの Raspberry Pi（キオスク専用機）を用意できます。
 
+サーバーのみ（画面は出さず、PC やタブレットから見る）: `-StartKiosk` を付けずに実行します。
+
+```powershell
+.\deploy\raspi\deploy-over-ssh.ps1 -Target pi@192.168.40.111
+```
+
 サーバー + kiosk（このPi自身がアプリサーバーを動かし、この画面にもkiosk表示する）:
 
 ```powershell

@@ -43,7 +43,7 @@ https://192.168.40.111/#/
 | 送電中 | ふだんどおり電気が来ている |
 | 依頼発行中 | 停電を頼まれている（まだ電気は来ている） |
 | 停電中 | 止めてある。操作禁止 |
-| 送電可能 | 止めてあり、子札が全部戻った。送電してよい |
+| 送電可能 | 止めてあり、子札が全部戻った。送電してよい（上の絞り込みでは `札返却済み`） |
 
 ## 4. 管理画面（管理者だけ）
 
@@ -62,10 +62,10 @@ https://192.168.40.111/#/
 | 設備グループ | 依頼画面でまとめて選ぶ設備のグループを作る |
 | 印刷設定 | レシート印刷・ブラウザ印刷・印刷なしを選ぶ。レシートプリンターの接続とテスト印刷 |
 | 表示端末設定 | 現場の画面を消す時間を決める（下の「画面スリープ」） |
-| 電気室マップ | 地図を画像や PDF に差し替える。盤をドラッグで囲んで名前を付ける |
+| 電気室マップ | 地図の画像や PDF を追加・差し替え・削除する |
 | ログ管理 | 依頼履歴・操作ログの件数設定と削除、DB バックアップ・復旧 |
 
-地図の盤の場所は、禁止札操作画面の `📍 場所を探す` で地図を開き、盤を押して `この位置に登録` で登録します（`登録解除` で取り消し）。
+地図の盤の場所は、禁止札操作画面の `📍 場所を探す` で地図を開いて登録します。簡略図では盤を押して `この位置に登録`、画像・PDF の地図では盤をドラッグで囲んで名前を付けます（`登録解除` で取り消し）。
 
 ### 画面スリープ
 
@@ -98,6 +98,7 @@ cd /home/pi/mccb-manager
 ls -lh data/backups
 sudo systemctl stop mccb-manager.service
 cp data/mccb_data.sqlite data/mccb_data.before-restore.sqlite
+rm -f data/mccb_data.sqlite-wal data/mccb_data.sqlite-shm
 cp data/backups/<戻したいファイル>.sqlite data/mccb_data.sqlite
 sudo systemctl start mccb-manager.service
 ```
@@ -112,7 +113,7 @@ Windows PC から最新版を送ります。
 
 - 送る前に、管理画面で DB バックアップを作ります。
 - `data/` は運用データです。手で上書きしないでください。
-- サーバーだけ・表示端末だけを更新する方法は [Raspberry Pi オフライン SSH デプロイ](../deploy/raspi/README-ssh-deploy.md) を見てください。
+- サーバーだけ（`-StartKiosk` なし）・表示端末だけ（`-KioskOnly`）を更新する方法は [Raspberry Pi オフライン SSH デプロイ](../deploy/raspi/README-ssh-deploy.md) を見てください。
 - 新しく Raspberry Pi を用意するときは [Raspberry Pi OS Lite 導入手順](../deploy/raspi/README-lite.md) を見てください。
 
 ## 7. 困ったとき
@@ -158,7 +159,7 @@ HTTPS の証明書は Raspberry Pi の中にあります。
 ```
 
 - PC やタブレットからレシートプリンターを使うときは、この `.crt` をその端末に「信頼する証明書」として登録してから画面を開きます。
-- Raspberry Pi の画面から USB のレシートプリンターを使うときは、一度だけ次を実行します。
+- kiosk のみの Raspberry Pi の画面から USB のレシートプリンターを使うときは、一度だけ次を実行します（サーバーの Pi では起動のたびに自動で実行されます）。
 
 ```bash
 cd /home/pi/mccb-manager

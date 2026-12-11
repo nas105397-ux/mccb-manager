@@ -60,7 +60,7 @@ Pi の役割（サーバーのみ / サーバー + kiosk / kiosk のみ）を選
 .\deploy\raspi\deploy-over-ssh.ps1 -Target pi@<Raspberry PiのIP> -StartKiosk
 ```
 
-サーバーのみ、kiosk のみなど他の役割の選び方は [Raspberry Pi オフライン SSH デプロイ](deploy/raspi/README-ssh-deploy.md) の「サーバー + kiosk と kiosk のみを選ぶ」を参照してください。
+サーバーのみ（`-StartKiosk` を付けない）、kiosk のみなど他の役割の選び方は [Raspberry Pi オフライン SSH デプロイ](deploy/raspi/README-ssh-deploy.md) の「サーバー + kiosk と kiosk のみを選ぶ」を参照してください。
 
 ## 前提
 
@@ -76,8 +76,11 @@ Windows PC や開発機で使います。
 
 ```bash
 npm install
-npm run dev
+npm run build
+npm start
 ```
+
+`http://localhost:5000/#/` で開きます。`npm run dev`（Vite）は `/api` をサーバーへ中継しないため、画面の見た目の確認にしか使えません。
 
 本番ビルド:
 
@@ -85,13 +88,13 @@ npm run dev
 npm run build
 ```
 
-本番サーバー起動:
+ビルド済みの画面でサーバー起動（本番では systemd が `NODE_ENV=production` で起動します）:
 
 ```bash
 npm start
 ```
 
-本番サーバー停止（Windows PC で、既定ポート5000を使用中のプロセスを終了）:
+サーバー停止（Windows PC で、既定ポート5000を使用中のプロセスを終了）:
 
 ```bash
 npm run stop
@@ -101,6 +104,7 @@ npm run stop
 
 ```bash
 npm run lint
+npm test
 node --check server.js
 node --check dbStore.js
 npm run build
