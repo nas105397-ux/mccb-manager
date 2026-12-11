@@ -114,6 +114,7 @@ export default function ActiveRequestSection({
                 mccbList={mccbList}
                 initialSelectedIds={returnableTargets.map((target) => target.id)}
                 lockInitialDummyNames
+                requireWorkContent
                 activeDummyUsageMap={activeDummyUsageMap}
                 onSave={(updates) => handleUpdateRequest(req, updates)}
                 onCancel={() => openEditPanel(req.id)}

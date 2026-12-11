@@ -496,6 +496,13 @@ app.use("/api/admin", (req, res, next) =>
   req.method === "GET" ? next() : requireAdmin(req, res, next),
 );
 
+// 発行中の依頼は、作業者名と作業内容がそろっていることを必須にする（仮発行は途中保存なので対象外）。
+const findMissingRequestField = ({ workerName, workContent }) => {
+  if (typeof workerName !== "string" || !workerName.trim()) return "作業者名を入力してください。";
+  if (typeof workContent !== "string" || !workContent.trim()) return "作業内容を入力してください。";
+  return null;
+};
+
 /** 設備マスタ＆ステータスデータの取得 (GET) */
 // 初期表示・定期同期用の読取API。core指定時は大きな履歴データを省略する。
 app.get("/api/mccb", (req, res) => {
@@ -636,9 +643,18 @@ app.post("/api/admin/mccb-import", (req, res) => {
   }
 });
 
+// 設備の名称・電気室・区分・地図上の場所はマスター情報なので、管理者だけが変えられる。
+const MCCB_ADMIN_FIELDS = ["room", "category", "name", "location"];
+
 /** 設備1件のみの軽量更新 (PATCH) */
 // MCCBの通常更新と停送電専用更新を分け、頻出操作の送受信量を抑える。
-app.patch("/api/mccb/:id", (req, res) => {
+app.patch("/api/mccb/:id", (req, res, next) => {
+  const changes = req.body?.changes;
+  if (changes && typeof changes === "object" && MCCB_ADMIN_FIELDS.some((field) => Object.hasOwn(changes, field))) {
+    return requireAdmin(req, res, next);
+  }
+  next();
+}, (req, res) => {
   try {
     const changes = req.body?.changes;
     if (!changes || typeof changes !== "object") {
@@ -1187,6 +1203,8 @@ app.post("/api/requests", (req, res) => {
     if (!newRequest || !Array.isArray(newRequest.targetMccbIds)) {
       return res.status(400).json({ error: "依頼データが不正です。" });
     }
+    const missingField = findMissingRequestField(newRequest);
+    if (missingField) return res.status(400).json({ error: missingField });
     const {
       currentRequests,
       beforeMccbList,
@@ -1273,6 +1291,11 @@ app.post("/api/draft-requests/:id/issue", (req, res) => {
 
     if (!draftToIssue) {
       return res.status(404).json({ error: "対象の仮発行依頼が見つかりません。" });
+    }
+
+    const missingField = findMissingRequestField(draftToIssue);
+    if (missingField) {
+      return res.status(400).json({ error: `${missingField}仮発行依頼を編集してから発行してください。` });
     }
 
     const newRequest = createIssueRequestFromDraft(draftToIssue);
@@ -1400,10 +1423,9 @@ app.patch("/api/requests/:id", (req, res) => {
       return res.status(404).json({ error: "対象の依頼が見つかりません。" });
     }
 
-    const { workerName, workContent } = req.body || {};
-    if (typeof workerName !== "string" || !workerName.trim()) {
-      return res.status(400).json({ error: "作業者名を入力してください。" });
-    }
+    const missingField = findMissingRequestField(req.body || {});
+    if (missingField) return res.status(400).json({ error: missingField });
+    const { workerName, workContent } = req.body;
 
     const affectedMccbIds = Object.values(targetRequest.reservedCards || {})
       .map((resInfo) => resInfo?.actualMccbId)

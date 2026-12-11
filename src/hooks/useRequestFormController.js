@@ -175,6 +175,10 @@ export function useRequestFormController({
       alert("作業者名を入力してください。");
       return;
     }
+    if (!workContent.trim()) {
+      alert("作業内容を入力してください。");
+      return;
+    }
     if (selectedMccbIds.length === 0) {
       alert("設備が選択されていません。");
       return;

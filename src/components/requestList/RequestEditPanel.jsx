@@ -9,6 +9,8 @@ export default function RequestEditPanel({
   initialSelectedIds = [],
   // 発行中の依頼は札を確保済みで代替名を変えても割当に反映されないため、既存分の入力を固定する。
   lockInitialDummyNames = false,
+  // 発行中の依頼は作業内容も必須。仮発行は途中保存なので空でもよい。
+  requireWorkContent = false,
   activeDummyUsageMap = new Map(),
   onSave,
   onCancel,
@@ -36,6 +38,10 @@ export default function RequestEditPanel({
   const handleSave = () => {
     if (!workerName.trim()) {
       alert("作業者名を入力してください。");
+      return;
+    }
+    if (requireWorkContent && !workContent.trim()) {
+      alert("作業内容を入力してください。");
       return;
     }
     if (selectedIds.length === 0) {
