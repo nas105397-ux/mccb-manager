@@ -77,7 +77,6 @@ export function useDatabaseBackups({
 
   return {
     databaseBackups,
-    setDatabaseBackups,
     fetchDatabaseBackups,
     createDatabaseBackup,
     restoreDatabaseBackup,

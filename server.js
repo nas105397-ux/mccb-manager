@@ -631,7 +631,7 @@ app.post("/api/admin/backups", (req, res) => {
 });
 
 /** SQLite DBバックアップ一覧 */
-app.get("/api/admin/backups", (req, res) => {
+app.get("/api/admin/backups", requireAdmin, (req, res) => {
   try {
     res.json({
       status: "success",

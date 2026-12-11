@@ -4,7 +4,6 @@ import { useCallback, useEffect } from "react";
 import {
   CORE_API_URL,
   VERSION_URL,
-  BACKUPS_URL,
   KIOSK_SLEEP_URL,
   POLL_INTERVAL,
 } from "./mccbData/constants";
@@ -151,7 +150,6 @@ export function useMccbData() {
 
   const {
     databaseBackups,
-    setDatabaseBackups,
     fetchDatabaseBackups,
     createDatabaseBackup,
     restoreDatabaseBackup,
@@ -198,12 +196,6 @@ export function useMccbData() {
     };
 
     fetchData();
-    fetch(BACKUPS_URL)
-      .then((res) => res.json())
-      .then((result) => {
-        setDatabaseBackups(Array.isArray(result.backups) ? result.backups : []);
-      })
-      .catch((err) => console.error("DBバックアップ一覧同期エラー:", err));
     // キオスクのスリープ設定は端末側が直接ポーリングするため、管理画面では初期表示分だけ取得する。
     fetch(KIOSK_SLEEP_URL)
       .then((res) => res.json())
@@ -218,7 +210,6 @@ export function useMccbData() {
     fetchHistoryPageSnapshot,
     fetchLogsPageSnapshot,
     getLastVersion,
-    setDatabaseBackups,
     setKioskSleepSettings,
     shouldSkipPoll,
   ]);

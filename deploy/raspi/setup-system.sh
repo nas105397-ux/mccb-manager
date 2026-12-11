@@ -90,6 +90,8 @@ if ! sudo test -f "$ADMIN_ENV_FILE" && \
   echo " 控えておいてください。変更は sudo nano $ADMIN_ENV_FILE"
   echo "=================================================="
 fi
+# ReadWritePaths は存在しないとサービスが起動しないので、先に作っておく。
+mkdir -p "$APP_DIR/data/backups"
 sudo tee /etc/systemd/system/mccb-manager.service >/dev/null <<SERVICE
 [Unit]
 Description=MCCB Manager app server
@@ -106,6 +108,25 @@ EnvironmentFile=-$ADMIN_ENV_FILE
 ExecStart=$NODE_BIN $APP_DIR/server.js
 Restart=always
 RestartSec=5
+# 乗っ取られても被害を広げないよう、書き込みは data/ だけ、sudo などで権限を上げられないようにする。
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=$APP_DIR/data
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
 
 [Install]
 WantedBy=multi-user.target

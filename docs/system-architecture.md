@@ -205,6 +205,7 @@ OA LAN と現場 LAN は別セグメントにし、メイン Raspberry Pi をル
 ## 運用上のポイント
 
 - 本番運用では Raspberry Pi 上で Node.js/Express を起動し、Nginx は HTTPS 終端と `127.0.0.1:5000` へのリバースプロキシを担当します。
+- `mccb-manager.service` は書き込みを `data/` だけに制限し、権限の昇格（sudo など）もできない設定で動かします。`data/` 以外へ書き込む変更を入れるときは、`setup-system.sh` の `ReadWritePaths` も直します。
 - Express は `/api/*` とビルド済みフロントエンド `dist/` の SPA 配信を担当します。
 - クライアント側のルーティングは `HashRouter` なので、各画面は `/#/request` や `/#/admin` のような URL で開きます。
 - WebUSB 印刷を使う端末は、Chrome/Edge で `localhost` または HTTPS の安全なコンテキストから開く必要があります。

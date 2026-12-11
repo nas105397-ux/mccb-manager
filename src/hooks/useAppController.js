@@ -65,6 +65,7 @@ export function useAppController() {
     requestHistory,
     historySettings,
     databaseBackups,
+    fetchDatabaseBackups,
     addRequest,
     addDraftRequest,
     updateDraftRequest,
@@ -162,6 +163,8 @@ export function useAppController() {
       if (res?.ok) {
         setIsAdmin(true);
         navigate("/admin");
+        // バックアップ一覧は管理者だけが読めるので、入った時点で取得する。
+        fetchDatabaseBackups().catch((err) => console.error("DBバックアップ一覧取得エラー:", err));
       } else {
         alert(
           res?.status === 401
@@ -179,7 +182,7 @@ export function useAppController() {
     if (location.pathname === "/admin") {
       navigate("/");
     }
-  }, [isAdmin, location.pathname, navigate]);
+  }, [fetchDatabaseBackups, isAdmin, location.pathname, navigate]);
 
   // --- 依頼で占有されている MCCB を事前計算（originalId と actualMccbId の両方を含める）
   const activeMccbIds = useMemo(() => {
