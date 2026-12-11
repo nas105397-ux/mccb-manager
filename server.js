@@ -43,7 +43,11 @@ app.set("trust proxy", "loopback");
 // MCCB Manager の本番サーバー入口。
 // 静的配信、SQLite 永続化、API ルート、依頼発行時の子札予約をまとめる。
 // --- ミドルウェア設定 ---
-app.use(express.json({ limit: "50mb" }));
+// 大きな本文（地図画像・CSV 取込・DB 操作）は管理 API だけに許し、誰でも呼べる API は小さく抑える。
+const largeJson = express.json({ limit: "50mb" });
+const smallJson = express.json({ limit: "1mb" });
+app.use((req, res, next) => (req.path.startsWith("/api/admin/") ? largeJson : smallJson)(req, res, next));
+app.disable("x-powered-by");
 
 // ESモジュール環境用の __dirname 互換定義
 const __filename = fileURLToPath(import.meta.url);

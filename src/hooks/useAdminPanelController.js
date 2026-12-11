@@ -9,7 +9,9 @@ import {
 const CSV_HEADER = "電気室,区分,設備名称\n";
 const CSV_BOM = new Uint8Array([0xEF, 0xBB, 0xBF]);
 
-const normalizeCsvCell = (value = "") => String(value).replace(/[,"]/g, "");
+// Excel で開いたとき式として実行されないよう、= + - @ で始まるセルは ' を前に付ける（取込時に外す）。
+const normalizeCsvCell = (value = "") =>
+  String(value).replace(/[,"\r\n]/g, "").replace(/^[=+\-@]/, "'$&");
 
 const buildMccbCsv = (mccbList) =>
   mccbList.reduce((csvContent, item) => {

@@ -75,10 +75,11 @@ nmcli "${NMCLI_MODIFY_ARGS[@]}"
 # Apply the address change slightly later, detached from this shell, so an SSH
 # session using the old address can close cleanly instead of hanging on the
 # now-unreachable connection while this script is still running.
-nohup bash -c "
-  sleep '$STATIC_APPLY_DELAY'
-  nmcli connection down '$STATIC_CONNECTION' >/tmp/mccb-static-ip-apply.log 2>&1 || true
-  nmcli connection up '$STATIC_CONNECTION' >>/tmp/mccb-static-ip-apply.log 2>&1
-" >/dev/null 2>&1 </dev/null &
+# 値は引数で渡し、接続名に ' などが含まれてもコマンドとして解釈されないようにする。
+nohup bash -c '
+  sleep "$1"
+  nmcli connection down "$2" >/tmp/mccb-static-ip-apply.log 2>&1 || true
+  nmcli connection up "$2" >>/tmp/mccb-static-ip-apply.log 2>&1
+' _ "$STATIC_APPLY_DELAY" "$STATIC_CONNECTION" >/dev/null 2>&1 </dev/null &
 
 echo "Static IP configuration queued (log: /tmp/mccb-static-ip-apply.log)."

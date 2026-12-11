@@ -82,8 +82,9 @@ ADMIN_ENV_FILE=/etc/mccb-manager.env
 if ! sudo test -f "$ADMIN_ENV_FILE" && \
   ! systemctl show mccb-manager -p Environment 2>/dev/null | grep -q "MCCB_ADMIN_PASSWORD="; then
   ADMIN_PASSWORD="$("$NODE_BIN" -e "console.log(require('crypto').randomBytes(9).toString('base64url'))")"
+  # 書き込む前に root だけが読める空ファイルを作り、パスワードが一瞬でも他人に読めないようにする。
+  sudo install -m 600 -o root -g root /dev/null "$ADMIN_ENV_FILE"
   echo "MCCB_ADMIN_PASSWORD=$ADMIN_PASSWORD" | sudo tee "$ADMIN_ENV_FILE" >/dev/null
-  sudo chmod 600 "$ADMIN_ENV_FILE"
   echo "=================================================="
   echo " 管理者パスワードを作成しました: $ADMIN_PASSWORD"
   echo " 控えておいてください。変更は sudo nano $ADMIN_ENV_FILE"

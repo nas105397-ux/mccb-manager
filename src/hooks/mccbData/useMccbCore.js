@@ -9,6 +9,9 @@ import { applyMccbChanges } from "../../shared/mccbViewUtils";
 import { API_URL } from "./constants";
 import { mergeChangedMccbsByChildCards } from "./utils";
 
+// CSV 出力で式対策に付けた先頭の ' を外す。
+const unescapeCsvCell = (value) => value.trim().replace(/^'(?=[=+\-@])/, "");
+
 export function useMccbCore({
   runSyncTask,
   applyVersion,
@@ -400,9 +403,9 @@ export function useMccbCore({
           const fields = line.split(",");
           if (fields.length >= 3) {
             parsedEntries.push({
-              room: fields[0].trim(),
-              category: fields[1].trim(),
-              name: fields[2].trim(),
+              room: unescapeCsvCell(fields[0]),
+              category: unescapeCsvCell(fields[1]),
+              name: unescapeCsvCell(fields[2]),
             });
           }
         }
