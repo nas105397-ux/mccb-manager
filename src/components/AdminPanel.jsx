@@ -7,6 +7,7 @@ import EquipmentRegistrationSection from "./admin/EquipmentRegistrationSection";
 import RoomMasterList from "./admin/RoomMasterList";
 import CategoryMasterList from "./admin/CategoryMasterList";
 import DeviceGroupSection from "./admin/DeviceGroupSection";
+import WorkerNameList from "./admin/WorkerNameList";
 import RequestHistorySettingsPanel from "./admin/RequestHistorySettingsPanel";
 import PrintModePanel from "./admin/PrintModePanel";
 import DatabaseBackupPanel from "./admin/DatabaseBackupPanel";
@@ -39,6 +40,8 @@ export default function AdminPanel({
   addDeviceGroup = () => {},
   updateDeviceGroup = () => {},
   deleteDeviceGroup = () => {},
+  workerNames = [],
+  saveWorkerNames = () => {},
   historySettings = { maxSize: 500 },
   onClearRequestHistory = () => {},
   onChangeMaxHistorySize = () => {},
@@ -83,6 +86,11 @@ export default function AdminPanel({
     handleDeleteGroup,
     handleEditGroupPrompt,
     handleToggleDeviceInGroup,
+    newWorkerName,
+    setNewWorkerName,
+    handleAddWorkerName,
+    handleEditWorkerNamePrompt,
+    handleDeleteWorkerName,
     handleConnectStarPrinter,
     handleClearStarPrinterConnection,
     handlePrintStarPrinterTestPage,
@@ -99,6 +107,8 @@ export default function AdminPanel({
     addDeviceGroup,
     updateDeviceGroup,
     deleteDeviceGroup,
+    workerNames,
+    saveWorkerNames,
   });
   const currentRequestPrintMode = normalizeRequestPrintMode(requestPrintMode);
   const selectedBackupFileName = databaseBackups.some(
@@ -167,6 +177,18 @@ export default function AdminPanel({
         categoryColors={categoryColors}
         handleToggleDeviceInGroup={handleToggleDeviceInGroup}
       />
+
+      <div className={UI_STYLES.sectionContainer}>
+        <h2 className={UI_STYLES.sectionTitle}>👷 作業者名ショートカット設定</h2>
+        <WorkerNameList
+          workerNames={workerNames}
+          newWorkerName={newWorkerName}
+          setNewWorkerName={setNewWorkerName}
+          handleAddWorkerName={handleAddWorkerName}
+          handleEditWorkerNamePrompt={handleEditWorkerNamePrompt}
+          handleDeleteWorkerName={handleDeleteWorkerName}
+        />
+      </div>
 
       <div className={UI_STYLES.sectionContainer}>
         <h2 className={UI_STYLES.sectionTitle}>🖨️ 印刷設定</h2>

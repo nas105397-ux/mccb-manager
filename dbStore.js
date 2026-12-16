@@ -11,6 +11,7 @@ const COLLECTION_KEYS = [
   "requests",
   "draftRequests",
   "deviceGroups",
+  "workerNames",
   "requestHistory",
   "historySettings",
 ];
@@ -23,6 +24,7 @@ const CORE_COLLECTION_KEYS = [
   "requests",
   "draftRequests",
   "deviceGroups",
+  "workerNames",
   "historySettings",
 ];
 
@@ -59,6 +61,7 @@ const normalizeData = (data, defaults) => {
     requests: source.requests || defaults.requests,
     draftRequests: source.draftRequests || defaults.draftRequests,
     deviceGroups: source.deviceGroups || defaults.deviceGroups,
+    workerNames: source.workerNames || defaults.workerNames,
     requestHistory: source.requestHistory || defaults.requestHistory,
     historySettings: source.historySettings || defaults.historySettings,
   };

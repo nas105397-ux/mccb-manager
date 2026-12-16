@@ -18,6 +18,7 @@ const defaults = {
   requests: [],
   draftRequests: [],
   deviceGroups: [],
+  workerNames: [],
   requestHistory: [],
   historySettings: {},
 };

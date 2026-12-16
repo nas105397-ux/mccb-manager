@@ -54,6 +54,8 @@ export function useAdminPanelController({
   addDeviceGroup,
   updateDeviceGroup,
   deleteDeviceGroup,
+  workerNames = [],
+  saveWorkerNames = () => {},
 }) {
   // マスター登録フォーム・管理UIの一時入力値
   const [room, setRoom] = useState("");
@@ -62,6 +64,7 @@ export function useAdminPanelController({
   const [newRoomInput, setNewRoomInput] = useState("");
   const [newCategoryInput, setNewCategoryInput] = useState("");
   const [newGroupName, setNewGroupName] = useState("");
+  const [newWorkerName, setNewWorkerName] = useState("");
   const [selectedGroupId, setSelectedGroupId] = useState(null);
 
   // スター精密プリンター接続はブラウザ端末ごとに保存・検証する。
@@ -180,6 +183,37 @@ export function useAdminPanelController({
     updateDeviceGroup(currentGroup.id, { ...currentGroup, mccbIds: updatedIds });
   };
 
+  const handleAddWorkerName = () => {
+    const nextName = newWorkerName.trim();
+    if (!nextName) return;
+    if (workerNames.includes(nextName)) {
+      alert(`作業者名「${nextName}」は既に登録されています。`);
+      return;
+    }
+    saveWorkerNames([...workerNames, nextName], `作業者名「${nextName}」を登録しました。`);
+    setNewWorkerName("");
+  };
+
+  const handleEditWorkerNamePrompt = (oldName) =>
+    promptRename("作業者名", oldName, (nextName) => {
+      if (workerNames.includes(nextName)) {
+        alert(`作業者名「${nextName}」は既に登録されています。`);
+        return;
+      }
+      saveWorkerNames(
+        workerNames.map((n) => (n === oldName ? nextName : n)),
+        `作業者名「${oldName}」を「${nextName}」に変更しました。`,
+      );
+    });
+
+  const handleDeleteWorkerName = (targetName) => {
+    if (!window.confirm(`作業者名「${targetName}」を削除しますか？`)) return;
+    saveWorkerNames(
+      workerNames.filter((n) => n !== targetName),
+      `作業者名「${targetName}」を削除しました。`,
+    );
+  };
+
   const handleConnectStarPrinter = async () => {
     if (isConnectingStarPrinter) return;
 
@@ -256,6 +290,11 @@ export function useAdminPanelController({
     handleDeleteGroup,
     handleEditGroupPrompt,
     handleToggleDeviceInGroup,
+    newWorkerName,
+    setNewWorkerName,
+    handleAddWorkerName,
+    handleEditWorkerNamePrompt,
+    handleDeleteWorkerName,
     handleConnectStarPrinter,
     handleClearStarPrinterConnection,
     handlePrintStarPrinterTestPage,

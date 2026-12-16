@@ -61,6 +61,8 @@ function AppContent() {
       addDeviceGroup={controller.addDeviceGroup}
       updateDeviceGroup={controller.updateDeviceGroup}
       deleteDeviceGroup={controller.deleteDeviceGroup}
+      workerNames={controller.workerNames}
+      saveWorkerNames={controller.saveWorkerNames}
       historySettings={controller.historySettings}
       onClearRequestHistory={controller.clearRequestHistory}
       onChangeMaxHistorySize={controller.changeMaxHistorySize}
@@ -223,6 +225,7 @@ function AppContent() {
                 onAddDraftRequest={controller.addDraftRequest}
                 requests={controller.requests}
                 deviceGroups={controller.deviceGroups}
+                workerNames={controller.workerNames}
                 requestPrintMode={controller.requestPrintMode}
               />
             }

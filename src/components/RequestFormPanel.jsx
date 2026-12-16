@@ -30,7 +30,11 @@ const ROW_DEFAULT_CLASS =
   "p-2 rounded border bg-white border-gray-200 text-gray-700 hover:bg-gray-50";
 /** グループボタン共通ベース */
 const BTN_GROUP_BASE =
-  "px-2.5 py-2 rounded text-[11px] font-black border cursor-pointer";
+  "px-2.5 py-2 rounded text-[11px] font-black border cursor-pointer text-left";
+// 1900px 以上（1920x1080 の全画面）では max-w-7xl 本体の左余白(約300px)に収まる固定サイドバーにする。
+const SHORTCUT_PANEL_CLASS =
+  "space-y-4 min-[1900px]:fixed min-[1900px]:left-3 min-[1900px]:top-4 min-[1900px]:bottom-4 min-[1900px]:w-[280px] min-[1900px]:overflow-y-auto min-[1900px]:bg-white min-[1900px]:p-4 min-[1900px]:rounded-xl min-[1900px]:border min-[1900px]:border-gray-200";
+const SHORTCUT_BUTTONS_CLASS = "flex flex-wrap gap-1.5 min-[1900px]:flex-col";
 
 // 仮想リストの行高さ/ギャップ（px）
 const ROW_HEIGHT_COLLAPSED = 40;
@@ -119,6 +123,7 @@ export default function RequestFormPanel({
   onAddDraftRequest,
   requests = [],
   deviceGroups = [],
+  workerNames = [],
   requestPrintMode = REQUEST_PRINT_MODES.NONE,
 }) {
   const [previewRefreshNonce, setPreviewRefreshNonce] = useState(0);
@@ -288,35 +293,68 @@ export default function RequestFormPanel({
           </div>
         </div>
 
-        {/* グループ選択ショートカットボタン */}
-        {deviceGroups && deviceGroups.length > 0 && (
-          <div className="space-y-1.5 pt-1">
-            <label className="block text-[11px] text-gray-400 font-bold">
-              👥 グループ一括選択ショートカット
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {deviceGroups.map((group) => {
-                const groupIds = group.mccbIds || [];
-                const isActive =
-                  groupIds.length > 0 &&
-                  groupIds.every((id) => selectedMccbIdSet.has(id));
-                return (
-                  <button
-                    key={group.id}
-                    type="button"
-                    onClick={() => handleSelectGroup(groupIds)}
-                    className={`${BTN_GROUP_BASE} ${
-                      isActive
-                        ? "bg-blue-600 border-blue-700 text-white"
-                        : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50"
-                    }`}
-                  >
-                    {isActive ? "✓ " : "➕ "}
-                    {group.name}
-                  </button>
-                );
-              })}
-            </div>
+        {/* ショートカット一覧。1920幅では中央寄せの本体の左が空くので、そこへ固定表示する。 */}
+        {(workerNames.length > 0 || deviceGroups.length > 0) && (
+          <div className={SHORTCUT_PANEL_CLASS}>
+            {workerNames.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <label className="block text-[11px] text-gray-400 font-bold">
+                  👷 作業者名ショートカット
+                </label>
+                <div className={SHORTCUT_BUTTONS_CLASS}>
+                  {workerNames.map((name) => {
+                    const isActive = workerName === name;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => setWorkerName(name)}
+                        className={`${BTN_GROUP_BASE} ${
+                          isActive
+                            ? "bg-blue-600 border-blue-700 text-white"
+                            : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50"
+                        }`}
+                      >
+                        {isActive ? "✓ " : ""}
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* グループ選択ショートカットボタン */}
+            {deviceGroups.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <label className="block text-[11px] text-gray-400 font-bold">
+                  👥 グループ一括選択ショートカット
+                </label>
+                <div className={SHORTCUT_BUTTONS_CLASS}>
+                  {deviceGroups.map((group) => {
+                    const groupIds = group.mccbIds || [];
+                    const isActive =
+                      groupIds.length > 0 &&
+                      groupIds.every((id) => selectedMccbIdSet.has(id));
+                    return (
+                      <button
+                        key={group.id}
+                        type="button"
+                        onClick={() => handleSelectGroup(groupIds)}
+                        className={`${BTN_GROUP_BASE} ${
+                          isActive
+                            ? "bg-blue-600 border-blue-700 text-white"
+                            : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50"
+                        }`}
+                      >
+                        {isActive ? "✓ " : "➕ "}
+                        {group.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

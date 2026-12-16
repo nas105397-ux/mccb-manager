@@ -125,6 +125,7 @@ const DEFAULT_DATA = {
   requests: [],
   draftRequests: [],
   deviceGroups: [],
+  workerNames: [],
   requestHistory: [],
   historySettings: { maxSize: DEFAULT_MAX_SIZE },
   kioskSleepSettings: DEFAULT_KIOSK_SLEEP_SETTINGS,
@@ -908,6 +909,30 @@ app.patch("/api/admin/device-groups", (req, res) => {
   } catch (error) {
     console.error("設備グループ更新失敗:", error);
     res.status(500).json({ error: "設備グループの更新に失敗しました" });
+  }
+});
+
+/** 作業者名ショートカットマスター更新 */
+app.patch("/api/admin/worker-names", (req, res) => {
+  try {
+    if (!Array.isArray(req.body?.workerNames)) {
+      return res.status(400).json({ error: "作業者名更新データが不正です。" });
+    }
+    // 空欄と重複を落として、ボタンが空や二重にならないようにする。
+    const workerNames = [
+      ...new Set(req.body.workerNames.map((name) => String(name ?? "").trim()).filter(Boolean)),
+    ];
+
+    store.writeCollection("workerNames", workerNames);
+    let logs = null;
+    if (req.body?.logMessage) {
+      logs = appendLog(LOG_TYPES.MASTER_UPDATE, req.body.logMessage);
+      store.writeCollection("logs", logs);
+    }
+    res.json({ status: "success", workerNames, logs, version: store.getVersion() });
+  } catch (error) {
+    console.error("作業者名更新失敗:", error);
+    res.status(500).json({ error: "作業者名の更新に失敗しました" });
   }
 });
 

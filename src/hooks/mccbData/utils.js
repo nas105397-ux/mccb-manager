@@ -54,6 +54,7 @@ export const parseServerData = (data) => {
     requests: source.requests || [],
     draftRequests: source.draftRequests || [],
     deviceGroups: source.deviceGroups || [],
+    workerNames: source.workerNames || [],
     requestHistory: source.requestHistory || [],
     historySettings: source.historySettings || { maxSize: DEFAULT_MAX_SIZE },
     version: Number(source.version || 0),

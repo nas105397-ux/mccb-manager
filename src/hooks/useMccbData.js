@@ -15,6 +15,7 @@ import { useMccbLogs } from "./mccbData/useMccbLogs";
 import { useRequestHistory } from "./mccbData/useRequestHistory";
 import { useMccbCore } from "./mccbData/useMccbCore";
 import { useDeviceGroups } from "./mccbData/useDeviceGroups";
+import { useWorkerNames } from "./mccbData/useWorkerNames";
 import { useMccbRequests } from "./mccbData/useMccbRequests";
 import { useDatabaseBackups } from "./mccbData/useDatabaseBackups";
 import { useKioskSleepSettings } from "./mccbData/useKioskSleepSettings";
@@ -57,6 +58,12 @@ export function useMccbData() {
     updateDeviceGroup,
     deleteDeviceGroup,
   } = useDeviceGroups({ runSyncTask, applyVersion, applyLogs });
+
+  const { workerNames, setWorkerNames, saveWorkerNames } = useWorkerNames({
+    runSyncTask,
+    applyVersion,
+    applyLogs,
+  });
 
   const {
     mccbList,
@@ -128,6 +135,7 @@ export function useMccbData() {
       setRequests(parsed.requests);
       setDraftRequests(parsed.draftRequests);
       setDeviceGroups(parsed.deviceGroups);
+      setWorkerNames(parsed.workerNames);
       if (!data?.core) {
         applyRequestHistory(parsed.requestHistory);
       }
@@ -140,6 +148,7 @@ export function useMccbData() {
       setCategories,
       setCategoryColors,
       setDeviceGroups,
+      setWorkerNames,
       setDraftRequests,
       setHistorySettings,
       setLogSettings,
@@ -235,6 +244,8 @@ export function useMccbData() {
     requests,
     draftRequests,
     deviceGroups,
+    workerNames,
+    saveWorkerNames,
     requestHistory,
     pagedRequestHistory,
     historyPageInfo,
