@@ -88,6 +88,60 @@ function Test-YesAnswer {
   return $Answer -match '^(y|yes)$'
 }
 
+# 全角数字・全角記号・「×」「X」・空白を、start-kiosk.sh が読める半角の形にそろえる。
+function ConvertTo-GeometryText {
+  param([string]$Text)
+  return $Text.Normalize([Text.NormalizationForm]::FormKC).Replace([string][char]0xD7, 'x').Replace('X', 'x') -replace '\s', ''
+}
+
+# 「幅x高さ+X位置+Y位置」なら [幅, 高さ, X, Y] を返し、形式が違えば $null。
+function Get-GeometryParts {
+  param([string]$Geometry)
+  if ($Geometry -match '^(\d{3,5})x(\d{3,5})\+(\d{1,5})\+(\d{1,5})$') {
+    return @([int]$Matches[1], [int]$Matches[2], [int]$Matches[3], [int]$Matches[4])
+  }
+  return $null
+}
+
+# 現場のモニターはほぼ 16:9。それ以外の解像度は打ち間違いの可能性が高いので確認を取る。
+$CommonResolutions = @('1920x1080', '3840x2160', '1280x720', '2560x1440')
+
+function Read-Geometry {
+  param([string]$Label, [string]$Default)
+  while ($true) {
+    $InputText = Read-Host "$Label (そのままEnterで $Default)"
+    if ([string]::IsNullOrWhiteSpace($InputText)) { return $Default }
+    $Geometry = ConvertTo-GeometryText $InputText
+    $Parts = Get-GeometryParts $Geometry
+    if (-not $Parts) {
+      Write-Host "  形式が違います: $InputText  （例: 1920x1080+0+0）もう一度入力してください。" -ForegroundColor Red
+      continue
+    }
+    $Size = "$($Parts[0])x$($Parts[1])"
+    if ($Size -notin $CommonResolutions) {
+      Write-Host "  $Size はよく使う解像度（$($CommonResolutions -join ', ')）ではありません。打ち間違いではありませんか？" -ForegroundColor Yellow
+      if (-not (Test-YesAnswer (Read-Host "  $Geometry をこのまま使いますか？ (y/N)"))) { continue }
+    }
+    return $Geometry
+  }
+}
+
+function Read-Scale {
+  param([string]$Label, [string]$Default)
+  while ($true) {
+    $InputText = Read-Host "$Label (そのままEnterで $Default)"
+    if ([string]::IsNullOrWhiteSpace($InputText)) { return $Default }
+    $Scale = ConvertTo-GeometryText $InputText
+    if (Test-ScaleText $Scale) { return $Scale }
+    Write-Host "  スケールは 0.5〜4 の数値で入力してください（例: 1、1.5）。入力: $InputText" -ForegroundColor Red
+  }
+}
+
+function Test-ScaleText {
+  param([string]$Scale)
+  return ($Scale -match '^\d+(\.\d+)?$') -and ([double]$Scale -ge 0.5) -and ([double]$Scale -le 4)
+}
+
 $IsInteractive = [string]::IsNullOrWhiteSpace($Target)
 
 if ($IsInteractive) {
@@ -186,18 +240,22 @@ if ($IsInteractive) {
     Write-Host "  例: 1920x1080+0+0     -> 1枚目の画面"
     Write-Host "  例: 1920x1080+1920+0  -> 1枚目の右に並ぶ2枚目"
     Write-Host "  例: 3840x2160+1920+0  -> 1枚目の右に並ぶ4K画面"
-    $MainGeometryInput = Read-Host "メイン画面 (そのままEnterで $MainGeometry)"
-    if (-not [string]::IsNullOrWhiteSpace($MainGeometryInput)) { $MainGeometry = $MainGeometryInput }
-
-    $MainScaleInput = Read-Host "メイン画面スケール (そのままEnterで $MainScale)"
-    if (-not [string]::IsNullOrWhiteSpace($MainScaleInput)) { $MainScale = $MainScaleInput }
+    $MainGeometry = Read-Geometry "メイン画面" $MainGeometry
+    $MainScale = Read-Scale "メイン画面スケール" $MainScale
 
     if ($KioskMode -eq 'dual') {
-      $DashboardGeometryInput = Read-Host "ダッシュボード画面 (そのままEnterで $DashboardGeometry)"
-      if (-not [string]::IsNullOrWhiteSpace($DashboardGeometryInput)) { $DashboardGeometry = $DashboardGeometryInput }
+      $MainParts = Get-GeometryParts $MainGeometry
+      $DashboardDefault = $DashboardGeometry
+      while ($true) {
+        $DashboardGeometry = Read-Geometry "ダッシュボード画面" $DashboardDefault
+        $DashboardParts = Get-GeometryParts $DashboardGeometry
+        # 2枚目はメイン画面のすぐ右（X位置 = メイン画面の幅）に置く想定。ずれると重なるか隙間ができる。
+        if ($DashboardParts[2] -eq $MainParts[0] -and $DashboardParts[3] -eq $MainParts[3]) { break }
+        Write-Host "  ダッシュボードの位置 +$($DashboardParts[2])+$($DashboardParts[3]) が、メイン画面のすぐ右 +$($MainParts[0])+$($MainParts[3]) と違います（画面が重なるか隙間ができます）。" -ForegroundColor Yellow
+        if (Test-YesAnswer (Read-Host "  $DashboardGeometry をこのまま使いますか？ (y/N)")) { break }
+      }
 
-      $DashboardScaleInput = Read-Host "ダッシュボードスケール (そのままEnterで $DashboardScale)"
-      if (-not [string]::IsNullOrWhiteSpace($DashboardScaleInput)) { $DashboardScale = $DashboardScaleInput }
+      $DashboardScale = Read-Scale "ダッシュボードスケール" $DashboardScale
     }
 
     Write-Host ""
@@ -292,6 +350,17 @@ if ($StartKiosk -and ($DisplaySleepMode -eq 'schedule' -or $DisplaySleepMode -eq
   if ([string]::IsNullOrWhiteSpace($SleepStartTime) -or [string]::IsNullOrWhiteSpace($SleepEndTime)) {
     throw "-DisplaySleepMode $DisplaySleepMode では -SleepStartTime と -SleepEndTime (HH:MM) の指定が必要です。"
   }
+}
+if ($StartKiosk) {
+  # 引数で直接渡された場合も、Pi へ送る前に形式だけは確かめる（Pi 側は検査せずに分解するため）。
+  $MainGeometry = ConvertTo-GeometryText $MainGeometry
+  $DashboardGeometry = ConvertTo-GeometryText $DashboardGeometry
+  $MainScale = ConvertTo-GeometryText $MainScale
+  $DashboardScale = ConvertTo-GeometryText $DashboardScale
+  if (-not (Get-GeometryParts $MainGeometry)) { throw "-MainGeometry の形式が違います: $MainGeometry （例: 1920x1080+0+0）" }
+  if (-not (Get-GeometryParts $DashboardGeometry)) { throw "-DashboardGeometry の形式が違います: $DashboardGeometry （例: 3840x2160+1920+0）" }
+  if (-not (Test-ScaleText $MainScale)) { throw "-MainScale は 0.5〜4 の数値で指定してください: $MainScale" }
+  if (-not (Test-ScaleText $DashboardScale)) { throw "-DashboardScale は 0.5〜4 の数値で指定してください: $DashboardScale" }
 }
 $EnableServer = -not $KioskOnly.IsPresent
 
