@@ -5,87 +5,46 @@ import { LOG_TYPES } from "../../shared/appConstants";
 export function useDeviceGroups({ runSyncTask, applyVersion, applyLogs }) {
   const [deviceGroups, setDeviceGroups] = useState([]);
 
-  const addDeviceGroup = useCallback(
-    (name) => {
-      const newGroup = { id: `GROUP-${Date.now()}`, name, mccbIds: [] };
-      const nextGroups = [...deviceGroups, newGroup];
+  // 一覧全体を置き換えて保存する（追加・変更・削除すべてこれで行う）。
+  const saveDeviceGroups = useCallback(
+    (nextGroups, logType, logMessage) => {
       setDeviceGroups(nextGroups);
       runSyncTask(async () => {
         const res = await fetch("/api/admin/device-groups", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            deviceGroups: nextGroups,
-            logType: LOG_TYPES.MASTER_CREATE,
-            logMessage: `設備グループ「${name}」を新規作成しました。`,
-          }),
+          body: JSON.stringify({ deviceGroups: nextGroups, logType, logMessage }),
         });
-        if (!res.ok) throw new Error(`設備グループ作成に失敗しました (${res.status})`);
+        if (!res.ok) throw new Error(`設備グループの保存に失敗しました (${res.status})`);
         const result = await res.json();
-        if (Array.isArray(result.deviceGroups)) {
-          setDeviceGroups(result.deviceGroups);
-        }
+        if (Array.isArray(result.deviceGroups)) setDeviceGroups(result.deviceGroups);
         if (Array.isArray(result.logs)) applyLogs(result.logs);
         applyVersion(result.version);
       });
     },
-    [applyLogs, applyVersion, deviceGroups, runSyncTask],
+    [applyLogs, applyVersion, runSyncTask],
   );
 
-  const updateDeviceGroup = useCallback(
-    (id, updatedGroup, options = {}) => {
-      const nextGroups = deviceGroups.map((g) =>
-        g.id === id ? updatedGroup : g,
-      );
-      setDeviceGroups(nextGroups);
-      runSyncTask(async () => {
-        const res = await fetch("/api/admin/device-groups", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            deviceGroups: nextGroups,
-            logType: options.logType || LOG_TYPES.MASTER_UPDATE,
-            logMessage: options.logMessage,
-          }),
-        });
-        if (!res.ok) throw new Error(`設備グループ更新に失敗しました (${res.status})`);
-        const result = await res.json();
-        if (Array.isArray(result.deviceGroups)) {
-          setDeviceGroups(result.deviceGroups);
-        }
-        if (Array.isArray(result.logs)) applyLogs(result.logs);
-        applyVersion(result.version);
-      });
-    },
-    [applyLogs, applyVersion, deviceGroups, runSyncTask],
-  );
+  const addDeviceGroup = (name) =>
+    saveDeviceGroups(
+      [...deviceGroups, { id: `GROUP-${Date.now()}`, name, mccbIds: [] }],
+      LOG_TYPES.MASTER_CREATE,
+      `設備グループ「${name}」を新規作成しました。`,
+    );
 
-  const deleteDeviceGroup = useCallback(
-    (id) => {
-      const groupToDelete = deviceGroups.find((g) => g.id === id);
-      const nextGroups = deviceGroups.filter((g) => g.id !== id);
-      setDeviceGroups(nextGroups);
-      runSyncTask(async () => {
-        const res = await fetch("/api/admin/device-groups", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            deviceGroups: nextGroups,
-            logType: LOG_TYPES.MASTER_DELETE,
-            logMessage: `設備グループ「${groupToDelete?.name}」を削除しました。`,
-          }),
-        });
-        if (!res.ok) throw new Error(`設備グループ削除に失敗しました (${res.status})`);
-        const result = await res.json();
-        if (Array.isArray(result.deviceGroups)) {
-          setDeviceGroups(result.deviceGroups);
-        }
-        if (Array.isArray(result.logs)) applyLogs(result.logs);
-        applyVersion(result.version);
-      });
-    },
-    [applyLogs, applyVersion, deviceGroups, runSyncTask],
-  );
+  const updateDeviceGroup = (id, updatedGroup, { logMessage } = {}) =>
+    saveDeviceGroups(
+      deviceGroups.map((g) => (g.id === id ? updatedGroup : g)),
+      LOG_TYPES.MASTER_UPDATE,
+      logMessage,
+    );
+
+  const deleteDeviceGroup = (id) =>
+    saveDeviceGroups(
+      deviceGroups.filter((g) => g.id !== id),
+      LOG_TYPES.MASTER_DELETE,
+      `設備グループ「${deviceGroups.find((g) => g.id === id)?.name}」を削除しました。`,
+    );
 
   return {
     deviceGroups,

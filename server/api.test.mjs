@@ -31,6 +31,7 @@ const startServer = async () => {
       HOST: "127.0.0.1",
       PORT: String(port),
       MCCB_DB_PATH: path.join(dir, "main.sqlite"),
+      MCCB_BACKUP_DIR: path.join(dir, "backups"),
       MCCB_AUTO_BACKUP_ENABLED: "0",
       MCCB_ADMIN_PASSWORD: "test-only",
     },
@@ -174,6 +175,58 @@ test("発行中の依頼か貸出中の札があれば、CSV取込と設備削�
     changes: { childCard: { id: 1, isBorrowed: false } },
   });
   assert.equal((await removeX()).status, 200);
+});
+
+test("一部返却した札だけが空き、残りは完了で返る", async () => {
+  const x = await device("設備X");
+  const dummy = await device("ダミー1");
+  const { id } = await issue("A", [x.id, dummy.id]);
+  const giveBack = (targetMccbIds) =>
+    api("PATCH", `/api/requests/${id}/targets/return`, { targetMccbIds });
+
+  assert.equal((await giveBack([x.id])).status, 200);
+  assert.equal((await device("設備X")).childCards[0].isBorrowed, false);
+  assert.equal((await device("ダミー1")).childCards[0].workerName, "A");
+  // 最後の1台は一部返却ではなく完了で終える。
+  assert.equal((await giveBack([dummy.id])).status, 400);
+
+  assert.equal((await api("DELETE", `/api/requests/${id}`)).status, 200);
+  assert.equal((await device("ダミー1")).childCards[0].isBorrowed, false);
+  assert.equal((await api("GET", "/api/request-history")).body.items[0].id, id);
+});
+
+test("復旧すると、札・依頼・スリープ設定・電気室マップがバックアップ時点に戻る", async () => {
+  const saveSleep = (idleMinutes) =>
+    api("PATCH", "/api/admin/kiosk-sleep", { kioskSleepSettings: { mode: "idle", idleMinutes } });
+  const x = await device("設備X");
+  const request = await issue("A", [x.id]);
+  await saveSleep(77);
+  await api("PUT", "/api/admin/room-map-settings", { mode: "image" });
+  const added = await api("POST", "/api/admin/room-maps", {
+    name: "1F",
+    room: "",
+    width: 1,
+    height: 1,
+    image: "data:image/png;base64,iVBORw0KGgo=",
+  });
+  assert.equal(added.status, 200);
+  const backup = await api("POST", "/api/admin/backups");
+
+  await api("DELETE", `/api/requests/${request.id}`);
+  await saveSleep(11);
+  await api("PUT", "/api/admin/room-map-settings", { mode: "svg" });
+  await api("DELETE", `/api/admin/room-maps/${added.body.maps.at(-1).id}`);
+
+  const restored = await api("POST", "/api/admin/backups/restore", {
+    fileName: backup.body.backup.fileName,
+  });
+  assert.equal(restored.status, 200);
+  assert.equal((await core()).requests[0].id, request.id);
+  assert.equal((await device("設備X")).childCards[0].workerName, "A");
+  assert.equal((await api("GET", "/api/admin/kiosk-sleep")).body.kioskSleepSettings.idleMinutes, 77);
+  const maps = (await api("GET", "/api/room-maps")).body;
+  assert.equal(maps.mode, "image");
+  assert.deepEqual(maps.maps.map((map) => map.name), ["1F"]);
 });
 
 test("設備を0件にして再起動しても、ほかのデータは残る", async () => {

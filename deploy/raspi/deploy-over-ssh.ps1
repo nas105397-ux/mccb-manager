@@ -757,13 +757,8 @@ echo
 echo "Deployment finished."
 if [ "$ENABLE_SERVER" = "1" ]; then
   echo "Application URL:"
-  if command -v nginx >/dev/null 2>&1; then
-    hostname -I | awk '{print "  https://"$1"/#/"}'
-    hostname -I | awk '{print "  https://"$1"/#/monitor"}'
-  else
-    hostname -I | awk '{print "  http://"$1":5000/#/"}'
-    hostname -I | awk '{print "  http://"$1":5000/#/monitor"}'
-  fi
+  hostname -I | awk '{print "  https://"$1"/#/"}'
+  hostname -I | awk '{print "  https://"$1"/#/monitor"}'
   echo
   echo "Service status:"
   for i in $(seq 1 12); do

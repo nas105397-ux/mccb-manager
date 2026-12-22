@@ -14,6 +14,8 @@ const COLLECTION_KEYS = [
   "workerNames",
   "requestHistory",
   "historySettings",
+  "kioskSleepSettings",
+  "roomMapSettings",
 ];
 
 const CORE_COLLECTION_KEYS = [
@@ -64,6 +66,8 @@ const normalizeData = (data, defaults) => {
     workerNames: source.workerNames || defaults.workerNames,
     requestHistory: source.requestHistory || defaults.requestHistory,
     historySettings: source.historySettings || defaults.historySettings,
+    kioskSleepSettings: source.kioskSleepSettings || defaults.kioskSleepSettings,
+    roomMapSettings: source.roomMapSettings || defaults.roomMapSettings,
   };
 };
 
@@ -105,6 +109,12 @@ export function listBackupFiles(backupDir) {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
+// 一番新しいバックアップから間隔が空いたか。時計が戻って未来の日付に見えるときも作っておく。
+export const isBackupDue = (backups, intervalMs, now = Date.now()) => {
+  const age = now - (backups[0]?.createdAt ?? 0);
+  return backups.length === 0 || age < 0 || age >= intervalMs;
+};
+
 export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
   // DB接続とスキーマ初期化をここで完結させ、API層には操作関数だけを公開する。
   const db = new DatabaseSync(dbPath);
@@ -112,7 +122,8 @@ export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
 
   db.exec(`
     PRAGMA journal_mode = WAL;
-    PRAGMA synchronous = NORMAL;
+    -- NORMAL だと停電で直前の貸出記録が失われることがあるため、保存のたびにディスクへ書き切る。
+    PRAGMA synchronous = FULL;
     PRAGMA foreign_keys = ON;
 
     CREATE TABLE IF NOT EXISTS mccbs (
@@ -423,6 +434,12 @@ export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
       for (const key of COLLECTION_KEYS) {
         upsertCollection.run(key, JSON.stringify(normalized[key]));
       }
+
+      // 地図は復旧のときだけ渡される。CSV 取込などでは今の地図を残す。
+      if (data.roomMaps) {
+        db.exec("DELETE FROM room_maps");
+        data.roomMaps.forEach(createRoomMap);
+      }
     });
 
     return { ...normalized, version: bumpVersion() };
@@ -562,6 +579,9 @@ export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
   const listRoomMaps = () =>
     db.prepare("SELECT id, name, room, width, height FROM room_maps ORDER BY rowid").all();
 
+  // 復旧用に画像も含めて全件返す。
+  const readRoomMaps = () => db.prepare("SELECT * FROM room_maps ORDER BY rowid").all();
+
   const readRoomMapImage = (id) =>
     db.prepare("SELECT mime, data FROM room_maps WHERE id = ?").get(id);
 
@@ -600,6 +620,7 @@ export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
     deleteRoomMap,
     listRoomMaps,
     readRoomMapImage,
+    readRoomMaps,
     updateRoomMap,
     readAll,
     readCollection,

@@ -7,6 +7,7 @@ export function useDatabaseBackups({
   applyVersion,
   applyLogs,
   applyServerData,
+  fetchKioskSleepSettings,
 }) {
   const [databaseBackups, setDatabaseBackups] = useState([]);
 
@@ -69,9 +70,11 @@ export function useDatabaseBackups({
         alert(
           `DBをバックアップから復旧しました。\n復旧元: ${result.restoredFrom || fileName}\n復旧前バックアップ: ${result.rollbackBackup?.fileName || ""}`,
         );
+        // 古い表示のまま保存して、復旧した設定を上書きしないようにする。
+        await fetchKioskSleepSettings();
       });
     },
-    [applyServerData, runSyncTask],
+    [applyServerData, fetchKioskSleepSettings, runSyncTask],
   );
 
   return {

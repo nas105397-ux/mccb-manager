@@ -391,18 +391,9 @@ pkill chromium
 
 ## 9. アクセスURL
 
-nginxあり:
-
 ```text
 https://<Raspberry Pi IP>/#/
 https://<Raspberry Pi IP>/#/monitor
-```
-
-nginxなし:
-
-```text
-http://<Raspberry Pi IP>:5000/#/
-http://<Raspberry Pi IP>:5000/#/monitor
 ```
 
 ## 注意

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createMccbStore } from "../dbStore.js";
+import { createMccbStore, isBackupDue } from "../dbStore.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mccb-store-test-"));
 const defaults = {
@@ -21,6 +21,8 @@ const defaults = {
   workerNames: [],
   requestHistory: [],
   historySettings: {},
+  kioskSleepSettings: {},
+  roomMapSettings: {},
 };
 
 try {
@@ -50,9 +52,27 @@ try {
   assert.equal(empty.updateRoomMap("MAP-X", { name: "x", room: "" }), false);
   assert.equal(empty.listRoomMaps()[0].name, "1階");
   assert.deepEqual(Buffer.from(empty.readRoomMapImage("MAP-1").data), png);
+
+  // 復旧用の全体保存では、地図も渡した内容へ入れ替わる。地図を渡さないCSV取込では残す。
+  empty.saveAll(empty.readAll());
+  assert.equal(empty.listRoomMaps().length, 1);
+  const maps = empty.readRoomMaps();
+  empty.deleteRoomMap("MAP-1");
+  empty.createRoomMap({ id: "MAP-2", name: "2F", room: "", width: 1, height: 1, mime: "image/png", data: png });
+  empty.saveAll({ ...empty.readAll(), roomMaps: maps });
+  assert.deepEqual(empty.listRoomMaps().map((m) => m.id), ["MAP-1"]);
+  assert.deepEqual(Buffer.from(empty.readRoomMapImage("MAP-1").data), png);
+
   assert.equal(empty.deleteRoomMap("MAP-1"), true);
   assert.deepEqual(empty.listRoomMaps(), []);
   empty.close();
+
+  // 前回から間隔が空いたときだけ自動バックアップする。時計が戻っていたら作っておく。
+  const backups = [{ createdAt: 1000 }, { createdAt: 0 }];
+  assert.equal(isBackupDue([], 100, 1000), true);
+  assert.equal(isBackupDue(backups, 100, 1099), false);
+  assert.equal(isBackupDue(backups, 100, 1100), true);
+  assert.equal(isBackupDue(backups, 100, 500), true);
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
 }

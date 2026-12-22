@@ -5,6 +5,7 @@ import {
   DEFAULT_ROOMS,
 } from "../../shared/appConstants";
 import { normalizeCategoryColors } from "../../shared/categoryColorUtils";
+import { parseMccbCsv } from "../../shared/mccbCsv";
 import { applyMccbChanges } from "../../shared/mccbViewUtils";
 import { API_URL } from "./constants";
 import { mergeChangedMccbsByChildCards } from "./utils";
@@ -385,32 +386,19 @@ export function useMccbCore({
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (event) => {
-        const text = event.target.result;
-        const lines = text.split(/\r?\n/);
-        if (lines.length <= 1) {
-          alert("インポート可能なデータ行が見つかりません。");
+        const { entries, invalidLines } = parseMccbCsv(event.target.result);
+        if (invalidLines.length > 0) {
+          alert(
+            `CSV取込を中止しました。次の行を「電気室,区分,設備名称」の3列に直してください（カンマや引用符 " は使えません）。\n\n${invalidLines.slice(0, 10).join("、")}行目${invalidLines.length > 10 ? ` ...ほか ${invalidLines.length - 10} 件` : ""}`,
+          );
           return;
-        }
-
-        const parsedEntries = [];
-        for (let i = 1; i < lines.length; i++) {
-          const line = lines[i].trim();
-          if (!line) continue;
-          const fields = line.split(",");
-          if (fields.length >= 3) {
-            parsedEntries.push({
-              room: fields[0].trim(),
-              category: fields[1].trim(),
-              name: fields[2].trim(),
-            });
-          }
         }
 
         const roomSet = new Set(rooms);
         const categorySet = new Set(categories);
-        const invalidEntries = parsedEntries
-          .map((entry, index) => ({
-            lineNumber: index + 2,
+        const invalidEntries = entries
+          .map(({ lineNumber, ...entry }) => ({
+            lineNumber,
             roomValid: roomSet.has(entry.room),
             categoryValid: categorySet.has(entry.category),
             entry,
@@ -441,17 +429,19 @@ export function useMccbCore({
           return;
         }
 
-        if (parsedEntries.length > 0) {
+        if (entries.length > 0) {
           if (
             window.confirm(
-              `⚠️ 注意 ⚠️\n現在登録されているすべての設備データを消去し、CSVの ${parsedEntries.length} 件で完全に【データ上書き】しますか？`,
+              `⚠️ 注意 ⚠️\n現在登録されているすべての設備データを消去し、CSVの ${entries.length} 件で完全に【データ上書き】しますか？`,
             )
           ) {
             runSyncTask(async () => {
               const res = await fetch("/api/admin/mccb-import", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ entries: parsedEntries }),
+                body: JSON.stringify({
+                  entries: entries.map(({ room, category, name }) => ({ room, category, name })),
+                }),
               });
               const result = await res.json().catch(() => ({}));
               if (!res.ok) throw new Error(result?.error || `CSV取込に失敗しました (${res.status})`);
@@ -467,7 +457,7 @@ export function useMccbCore({
               }
               applyVersion(result.version);
               alert(
-                `CSVから ${parsedEntries.length} 件のマスタデータを正常に上書き取り込みしました。`,
+                `CSVから ${entries.length} 件のマスタデータを正常に上書き取り込みしました。`,
               );
             });
           }

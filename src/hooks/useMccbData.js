@@ -159,19 +159,25 @@ export function useMccbData() {
   );
 
   const {
-    databaseBackups,
-    setDatabaseBackups,
-    fetchDatabaseBackups,
-    createDatabaseBackup,
-    restoreDatabaseBackup,
-  } = useDatabaseBackups({ runSyncTask, applyVersion, applyLogs, applyServerData });
-
-  const {
     kioskSleepSettings,
     setKioskSleepSettings,
     fetchKioskSleepSettings,
     saveKioskSleepSettings,
   } = useKioskSleepSettings({ runSyncTask, applyVersion, applyLogs });
+
+  const {
+    databaseBackups,
+    setDatabaseBackups,
+    fetchDatabaseBackups,
+    createDatabaseBackup,
+    restoreDatabaseBackup,
+  } = useDatabaseBackups({
+    runSyncTask,
+    applyVersion,
+    applyLogs,
+    applyServerData,
+    fetchKioskSleepSettings,
+  });
 
   // --- 定期自動同期ポーリング設定 (useEffect) ---
   useEffect(() => {

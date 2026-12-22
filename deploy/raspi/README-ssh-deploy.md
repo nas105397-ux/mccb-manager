@@ -15,11 +15,11 @@ Raspberry Pi OS Lite 64-bit をオフライン運用にする前に、オンラ�
 - `unzip` または `python3`（配布ZIPの展開に使用）
 - `systemd`
 - `systemd --user`（Lite kiosk表示を使う場合）
-- HTTPS（443 番）/ HTTP リダイレクト（80 番）で公開する場合は `nginx` と `openssl`
+- `nginx` と `openssl`（HTTPS 443 番での公開と、80 番からのリダイレクトに使用。`-KioskOnly` では不要）
 - Lite kiosk 表示を使う場合は `xserver-xorg`、`xinit`、`openbox`、`chromium` または `chromium-browser`、`xset`
 - kiosk 表示で日本語を表示する場合は `fontconfig`、`fonts-noto-cjk`、`fonts-noto-cjk-extra`、`fonts-noto-color-emoji`
 
-`nginx` が無くてもアプリは動作します。その場合は 5000 番ポートでアクセスします。
+アプリは Raspberry Pi の中（`127.0.0.1:5000`）だけで待ち受けます。`nginx` が無いとほかの端末から開けないため、セットアップはエラーで止まります。
 
 先に必要パッケージを入れる場合:
 
@@ -376,7 +376,7 @@ systemctl --user restart mccb-kiosk.service
 6. `-BootstrapLite` 指定時は、Lite 用パッケージ、Node.js 24 以上、最小Xサービスをセットアップします。
 7. `mccb-manager.service` を systemd のシステムサービスとして登録します。
 8. Raspberry Pi OS with Desktop（通常OS）が検出された場合は停止します。Lite 64-bit を使用してください。
-9. `nginx` が入っている場合だけ、自己署名証明書を作成し、443 番 HTTPS 公開と 80 番からのリダイレクトを設定します。
+9. 自己署名証明書を作成し、`nginx` で 443 番 HTTPS 公開と 80 番からのリダイレクトを設定します（`nginx` が無ければ停止します）。
 10. Chromium と `xset` が入っている場合だけ、Lite kiosk サービスを登録します。
 
 PC 側の `data/` ディレクトリはアップロードしません。Raspberry Pi 側にある `data/mccb_data.sqlite` と `data/backups/` は保持されます。
@@ -402,18 +402,9 @@ README.md
 
 ## アクセス URL
 
-`nginx` がある場合:
-
 ```text
 https://<Raspberry Pi IP>/#/
 https://<Raspberry Pi IP>/#/monitor
-```
-
-`nginx` が無い場合:
-
-```text
-http://<Raspberry Pi IP>:5000/#/
-http://<Raspberry Pi IP>:5000/#/monitor
 ```
 
 ## Raspberry Pi 側の状態確認

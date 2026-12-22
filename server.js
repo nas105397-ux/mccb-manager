@@ -5,7 +5,12 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 import { fileURLToPath } from "url";
-import { BACKUP_FILE_PATTERN, createMccbStore, listBackupFiles } from "./dbStore.js";
+import {
+  BACKUP_FILE_PATTERN,
+  createMccbStore,
+  isBackupDue,
+  listBackupFiles,
+} from "./dbStore.js";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_CHILD_CARD_COUNT,
@@ -54,7 +59,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const DATA_DIR = path.join(__dirname, "data");
-const BACKUP_DIR = path.join(DATA_DIR, "backups");
+const BACKUP_DIR = process.env.MCCB_BACKUP_DIR || path.join(DATA_DIR, "backups");
 const DB_PATH = process.env.MCCB_DB_PATH || path.join(DATA_DIR, "mccb_data.sqlite");
 const HOST = process.env.HOST || process.env.MCCB_SERVER_BIND_HOST || "0.0.0.0";
 const PORT = process.env.PORT || 5000;
@@ -133,6 +138,7 @@ const DEFAULT_DATA = {
   requestHistory: [],
   historySettings: { maxSize: DEFAULT_MAX_SIZE },
   kioskSleepSettings: DEFAULT_KIOSK_SLEEP_SETTINGS,
+  roomMapSettings: { mode: "svg" },
 };
 
 // ==========================================
@@ -403,7 +409,7 @@ function restoreDatabaseBackup(fileName) {
   let backupData;
 
   try {
-    backupData = backupStore.readAll();
+    backupData = { ...backupStore.readAll(), roomMaps: backupStore.readRoomMaps() };
   } finally {
     backupStore.close();
     for (const suffix of ["", "-wal", "-shm"]) {
@@ -436,25 +442,27 @@ function restoreDatabaseBackup(fileName) {
 
 const backupTimers = [];
 if (AUTO_BACKUP_ENABLED) {
-  if (AUTO_BACKUP_ON_START) {
-    const startupBackupTimer = setTimeout(() => {
-      try {
-        createDatabaseBackup("起動時自動");
-      } catch (error) {
-        console.error("起動時DBバックアップ作成失敗:", error);
+  // 再起動のたびに作ると、数日前の世代が押し出される。間隔が空いたときだけ作る。
+  const backupIfDue = () => {
+    try {
+      if (isBackupDue(listDatabaseBackups(), AUTO_BACKUP_INTERVAL_MS)) {
+        createDatabaseBackup("自動");
       }
-    }, 3000);
+    } catch (error) {
+      console.error("自動DBバックアップ作成失敗:", error);
+    }
+  };
+
+  if (AUTO_BACKUP_ON_START) {
+    const startupBackupTimer = setTimeout(backupIfDue, 3000);
     startupBackupTimer.unref?.();
     backupTimers.push(startupBackupTimer);
   }
 
-  const autoBackupTimer = setInterval(() => {
-    try {
-      createDatabaseBackup("定期自動");
-    } catch (error) {
-      console.error("定期DBバックアップ作成失敗:", error);
-    }
-  }, AUTO_BACKUP_INTERVAL_MS);
+  const autoBackupTimer = setInterval(
+    backupIfDue,
+    Math.min(AUTO_BACKUP_INTERVAL_MS, 60 * 60 * 1000),
+  );
   autoBackupTimer.unref?.();
   backupTimers.push(autoBackupTimer);
 }
