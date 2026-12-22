@@ -310,11 +310,12 @@ function createMccbChangeLog(before, after) {
 }
 
 function mergeMccbMasterFields(incomingList, allowedFields) {
-  // CSV取込では許可したマスター項目だけを更新し、稼働状態や子札状態を保持する。
+  // 許可したマスター項目だけを更新し、稼働状態や子札状態を保持する。
+  // 古い画面に残っている削除済みの設備は、書き戻すと復活するので除く。
   const currentById = new Map(store.readAll().mccbList.map((mccb) => [mccb.id, mccb]));
-  return incomingList.map((incoming) => {
+  return incomingList.flatMap((incoming) => {
     const current = currentById.get(incoming.id);
-    if (!current) return incoming;
+    if (!current) return [];
 
     return allowedFields.reduce(
       (merged, field) =>
@@ -871,7 +872,12 @@ app.patch("/api/admin/rooms", (req, res) => {
       store.writeMccbs(mergedMccbList);
       store.writeCollection("rooms", rooms);
     });
-    res.json({ status: "success", rooms, mccbList: mergedMccbList, version: store.getVersion() });
+    res.json({
+      status: "success",
+      rooms,
+      mccbList: store.readCoreData().mccbList,
+      version: store.getVersion(),
+    });
   } catch (error) {
     console.error("電気室マスター更新失敗:", error);
     res.status(500).json({ error: "電気室マスターの更新に失敗しました" });
@@ -901,7 +907,7 @@ app.patch("/api/admin/categories", (req, res) => {
       status: "success",
       categories,
       categoryColors,
-      mccbList: mergedMccbList,
+      mccbList: store.readCoreData().mccbList,
       version: store.getVersion(),
     });
   } catch (error) {

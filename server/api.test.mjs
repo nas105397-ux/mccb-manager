@@ -229,6 +229,21 @@ test("復旧すると、札・依頼・スリープ設定・電気室マップ�
   assert.deepEqual(maps.maps.map((map) => map.name), ["1F"]);
 });
 
+test("古い画面から電気室や区分を保存しても、消した設備は復活せず、増えた設備も残る", async () => {
+  const { mccbList: stale, rooms, categories } = await core();
+  await api("DELETE", `/api/mccbs/${encodeURIComponent(stale[0].id)}`);
+  await api("POST", "/api/mccbs", { mccb: { room: "R1", category: "C1", name: "設備N" } });
+  const renamed = stale.map((mccb) => ({ ...mccb, room: "R2", category: "C2" }));
+
+  const byRoom = await api("PATCH", "/api/admin/rooms", { rooms, mccbList: renamed });
+  const byCategory = await api("PATCH", "/api/admin/categories", { categories, mccbList: renamed });
+  for (const list of [byRoom.body.mccbList, byCategory.body.mccbList, (await core()).mccbList]) {
+    assert.deepEqual(list.map((mccb) => mccb.name), ["ダミー1", "設備N"]);
+  }
+  const dummy = await device("ダミー1");
+  assert.deepEqual([dummy.room, dummy.category], ["R2", "C2"]);
+});
+
 test("設備を0件にして再起動しても、ほかのデータは残る", async () => {
   await api("PATCH", "/api/admin/worker-names", { workerNames: ["山田"], logMessage: "登録" });
   for (const mccb of (await core()).mccbList) {
