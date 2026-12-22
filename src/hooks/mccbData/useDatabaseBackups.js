@@ -57,10 +57,9 @@ export function useDatabaseBackups({
         });
         const result = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const message =
-            result?.error || `DBバックアップからの復旧に失敗しました (${res.status})`;
-          alert(message);
-          throw new Error(message);
+          throw new Error(
+            result?.error || `DBバックアップからの復旧に失敗しました (${res.status})`,
+          );
         }
 
         if (result.data) {

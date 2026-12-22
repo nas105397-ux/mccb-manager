@@ -1,7 +1,10 @@
 // 発行中・仮発行・履歴の依頼一覧。編集や一時返却もここから操作する。
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useRequestBarcodeScanner } from "../hooks/useRequestBarcodeScanner";
+import {
+  buildCompletionConfirmMessage,
+  useRequestBarcodeScanner,
+} from "../hooks/useRequestBarcodeScanner";
 import { useRequestListController } from "../hooks/useRequestListController";
 import { useRequestListPrintController } from "../hooks/useRequestListPrintController";
 import { REQUEST_PRINT_MODES } from "../shared/printSettings";
@@ -71,6 +74,11 @@ export default function RequestListPanel({
     onCompleteRequest: onDeleteRequest,
   });
 
+  // 札が全部返り送電の歯止めも外れるため、バーコード読取と同じ確認を挟む。
+  const handleCompleteRequest = (req) => {
+    if (window.confirm(buildCompletionConfirmMessage(req))) onDeleteRequest(req.id);
+  };
+
   const openReturnPanel = (requestId) => {
     setListMessage(null);
     setReturnPanelRequestId((currentId) =>
@@ -125,9 +133,9 @@ export default function RequestListPanel({
     }
   };
 
-  const handleRequestTargetCardAction = (requestId, target, action) => {
+  const handleRequestTargetCardAction = async (requestId, target, action) => {
     const label = action === "return" ? "一時返却" : "再貸出";
-    onUpdateRequestTargetCard(requestId, target.id, action);
+    if (!(await onUpdateRequestTargetCard(requestId, target.id, action))) return;
     setListMessage(
       createStatusMessage(STATUS_MESSAGE_KEYS.REQUEST_TARGET_CARD_UPDATED, {
         targetName: target.name,
@@ -164,7 +172,7 @@ export default function RequestListPanel({
         workContent: updates.workContent,
       });
       if (addedIds.length > 0) {
-        onAddTargetsToRequest(
+        await onAddTargetsToRequest(
           req.id,
           addedIds,
           Object.fromEntries(
@@ -285,7 +293,7 @@ export default function RequestListPanel({
           handlePrintRequest={handlePrintRequest}
           starPrintRequestId={starPrintRequestId}
           isPrintDisabledBySetting={isPrintDisabledBySetting}
-          onDeleteRequest={onDeleteRequest}
+          onDeleteRequest={handleCompleteRequest}
           handleRequestTargetCardAction={handleRequestTargetCardAction}
         />
       )}

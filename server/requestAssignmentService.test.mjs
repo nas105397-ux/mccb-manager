@@ -124,6 +124,7 @@ const issue = (mccbs, requests, request) => {
   });
   assert.equal(second.reserved.DUMMY0.actualMccbId, null);
   assert.equal(second.previewItems[0].name, "ダミー0");
+  assert.equal(second.previewItems[0].cardLabel, "札の空きなし");
 }
 
 // 同じダミー0へ3件重複させた後、振替先のダミー1・ダミー2も同じ代替名で選び直せる。

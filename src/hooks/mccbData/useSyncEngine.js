@@ -8,26 +8,42 @@ export function useSyncEngine() {
   const syncInProgress = useRef(false);
   const lastVersion = useRef(0);
 
-  /** 非同期サーバー書き込み処理をキューイングし、自動ポーリングと衝突させない制御ラッパー */
-  const runSyncTask = useCallback((taskFn) => {
+  /**
+   * 非同期サーバー書き込み処理をキューイングし、自動ポーリングと衝突させない制御ラッパー。
+   * 失敗したら警告を出して false を返す。throwOnError なら警告せず、呼び出し元へ例外を渡す。
+   */
+  const runSyncTask = useCallback((taskFn, { throwOnError = false } = {}) => {
     pauseTimer.current = Date.now() + MANUAL_ACTION_PAUSE_MS;
-    syncQueue.current = syncQueue.current.then(async () => {
+    const task = syncQueue.current.then(async () => {
       syncInProgress.current = true;
       try {
         await taskFn();
+        return true;
       } catch (e) {
         console.error("サーバー同期エラー:", e);
+        // 画面だけ先に変わっている場合があるため、次の巡回で全体を取り直す。
+        lastVersion.current = 0;
+        // fetch は通信できないと TypeError（英語の文面）を投げる。
+        const error =
+          e instanceof TypeError
+            ? new Error("サーバーと通信できませんでした。通信状態を確認してください。", { cause: e })
+            : e;
+        if (throwOnError) throw error;
+        alert(`❌ ${error.message}`);
+        return false;
       } finally {
         syncInProgress.current = false;
         pauseTimer.current = Date.now() + SYNC_COMPLETE_PAUSE_MS;
       }
     });
-    return syncQueue.current;
+    // 1件の失敗で、後ろに並んだ処理まで止めない。
+    syncQueue.current = task.catch(() => {});
+    return task;
   }, []);
 
-  const applyVersion = useCallback((version) => {
-    // 0 は未初期化を表すため、サーバーから有効値が来た時だけ更新する。
-    if (version) {
+  const applyVersion = useCallback((version, { isFullSync = false } = {}) => {
+    // 0 は全体の取り直し待ち。個別操作の応答で解除すると、ずれた表示が残ってしまう。
+    if (version && (isFullSync || lastVersion.current !== 0)) {
       lastVersion.current = Number(version);
     }
   }, []);

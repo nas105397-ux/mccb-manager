@@ -159,10 +159,9 @@ export function createMccbStore({ dbPath, defaults, seedDefaults = true }) {
     );
   `);
 
-  const hasRows = () => {
-    const row = db.prepare("SELECT COUNT(*) AS count FROM mccbs").get();
-    return row.count > 0;
-  };
+  // 設備を全部消した DB を初回起動と取り違えて既定値で上書きしないよう、設定側の行も見る。
+  const hasRows = () =>
+    !!db.prepare("SELECT 1 FROM mccbs UNION ALL SELECT 1 FROM app_collections LIMIT 1").get();
 
   const getVersion = () => {
     const row = db

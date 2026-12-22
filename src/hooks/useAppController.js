@@ -203,8 +203,8 @@ export function useAppController() {
   }, [mccbList, requests]);
 
   const borrowedCountMap = useMemo(
-    () => createBorrowedCountMap(mccbList),
-    [mccbList],
+    () => createBorrowedCountMap(mccbList, requests),
+    [mccbList, requests],
   );
 
   const filteredMccbList = useMemo(() => {

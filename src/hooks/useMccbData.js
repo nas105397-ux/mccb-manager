@@ -123,7 +123,7 @@ export function useMccbData() {
   const applyServerData = useCallback(
     (data) => {
       const parsed = parseServerData(data);
-      applyVersion(parsed.version);
+      applyVersion(parsed.version, { isFullSync: true });
       setMccbList(parsed.mccbList);
       setRooms(parsed.rooms);
       setCategories(parsed.categories);
@@ -177,7 +177,11 @@ export function useMccbData() {
   useEffect(() => {
     const fetchFullData = () =>
       fetch(CORE_API_URL)
-        .then((res) => res.json())
+        .then((res) => {
+          // エラー応答を空の設備一覧として取り込まない。
+          if (!res.ok) throw new Error(`全体同期に失敗しました (${res.status})`);
+          return res.json();
+        })
         .then((data) => {
           applyServerData(data);
           // ログと依頼履歴はページ単位で同期し、通常巡回の payload を抑える。

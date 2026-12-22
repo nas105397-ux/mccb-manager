@@ -45,11 +45,34 @@ export const applyMccbChanges = (mccb, changes = {}) => {
   return next;
 };
 
-export const createBorrowedCountMap = (mccbList = []) => {
+// 札が足りずダミー札へ退避した設備ごとに、まだ返っていないダミーの子札を集める。
+// 元の設備の子札が全部戻っていても、この札が残っていれば作業中なので送電してはいけない。
+export const createDummyCardMap = (requests = [], mccbList = []) => {
+  const mccbById = new Map(mccbList.map((mccb) => [mccb.id, mccb]));
+  const cardMap = new Map();
+  requests.forEach((request) => {
+    Object.entries(request.reservedCards || {}).forEach(([targetId, reserveInfo]) => {
+      // ダミーの直接指定は代替名が実設備なので、指定したダミー自身の作業とは数えない。
+      if (reserveInfo?.actualMccbId === targetId || isDummyMccb(mccbById.get(targetId))) return;
+
+      const actualMccb = mccbById.get(reserveInfo?.actualMccbId);
+      const card = actualMccb?.childCards?.find((item) => item.id === reserveInfo.cardNo);
+      if (!card?.isBorrowed || card.workerName !== (request.workerName || "")) return;
+
+      const cards = cardMap.get(targetId) || [];
+      cards.push({ ...card, id: `${card.id} (${actualMccb.name})` });
+      cardMap.set(targetId, cards);
+    });
+  });
+  return cardMap;
+};
+
+export const createBorrowedCountMap = (mccbList = [], requests = []) => {
   // 一覧の各カードが同じ配列を繰り返し走査しないよう、ID単位で集計する。
+  const dummyCardMap = createDummyCardMap(requests, mccbList);
   const map = {};
   mccbList.forEach((mccb) => {
-    map[mccb.id] = countBorrowedCards(mccb);
+    map[mccb.id] = countBorrowedCards(mccb) + (dummyCardMap.get(mccb.id)?.length || 0);
   });
   return map;
 };

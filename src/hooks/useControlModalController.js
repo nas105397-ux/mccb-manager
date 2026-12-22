@@ -1,5 +1,5 @@
 // 個別 MCCB モーダルの入力状態と停電/送電・子札操作の安全確認を管理する。
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   createStatusMessage,
   STATUS_MESSAGE_KEYS,
@@ -11,7 +11,7 @@ const createMasterDraft = (mccb) => ({
   name: mccb.name,
 });
 
-export function useControlModalController({ mccb, onUpdate, onUpdatePower }) {
+export function useControlModalController({ mccb, borrowedCount, onUpdate, onUpdatePower }) {
   const [masterDrafts, setMasterDrafts] = useState({});
   const [modalMessage, setModalMessage] = useState(null);
 
@@ -44,13 +44,8 @@ export function useControlModalController({ mccb, onUpdate, onUpdatePower }) {
     updateMasterDraft("name", value);
   }, [updateMasterDraft]);
 
-  const hasBorrowedCards = useMemo(() => {
-    return mccb.childCards.some((card) => card.isBorrowed);
-  }, [mccb.childCards]);
-
-  const isSendingBlocked = useMemo(() => {
-    return mccb.isPowerOff && hasBorrowedCards;
-  }, [mccb.isPowerOff, hasBorrowedCards]);
+  // 貸出枚数には、この設備の代わりに掛けたダミー札も含まれる。
+  const isSendingBlocked = mccb.isPowerOff && borrowedCount > 0;
 
   const handleTogglePower = useCallback(() => {
     if (isSendingBlocked) return;

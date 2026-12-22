@@ -33,10 +33,9 @@ export function useKioskSleepSettings({ runSyncTask, applyVersion, applyLogs }) 
         });
         const result = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const message =
-            result?.error || `キオスクスリープ設定の保存に失敗しました (${res.status})`;
-          alert(message);
-          throw new Error(message);
+          throw new Error(
+            result?.error || `キオスクスリープ設定の保存に失敗しました (${res.status})`,
+          );
         }
 
         setKioskSleepSettings(normalizeKioskSleepSettings(result.kioskSleepSettings));

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   countBorrowedCards,
+  createDummyCardMap,
   createRequestNameOverlayMap,
 } from "../shared/mccbViewUtils";
 import { CORE_API_URL, VERSION_URL } from "./mccbData/constants";
@@ -100,6 +101,8 @@ export function useDashboardController() {
       data.mccbList,
     );
 
+    const dummyCardMap = createDummyCardMap(data.requests, data.mccbList);
+
     let onCount = 0;
     let totalBorrowedCards = 0;
     const offMccbs = [];
@@ -109,8 +112,12 @@ export function useDashboardController() {
       totalBorrowedCards += borrowedCount;
 
       if (mccb.isPowerOff) {
-        const suffix = nameOverlayMap.get(mccb.id);
-        offMccbs.push(suffix ? { ...mccb, name: `${mccb.name}${suffix}` } : mccb);
+        // 代わりに掛けたダミー札も並べ、作業中の設備を「送電可能」と表示しない。
+        offMccbs.push({
+          ...mccb,
+          name: `${mccb.name}${nameOverlayMap.get(mccb.id) || ""}`,
+          childCards: [...(mccb.childCards || []), ...(dummyCardMap.get(mccb.id) || [])],
+        });
       } else {
         onCount++;
       }

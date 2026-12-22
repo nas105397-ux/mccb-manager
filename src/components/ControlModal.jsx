@@ -6,6 +6,7 @@ import {
   STATUS_MESSAGE_KEYS,
 } from "../shared/statusMessages";
 import {
+  countBorrowedCards,
   formatMccbLocation,
   formatWorkContent,
   formatWorkerName,
@@ -39,6 +40,7 @@ const POWER_ACTION_BUTTON_STYLES = {
 // ==========================================
 export default function ControlModal({
   mccb,
+  borrowedCount = 0,
   requests = [],
   onClose,
   onUpdate,
@@ -67,7 +69,9 @@ export default function ControlModal({
     handleReturnCard,
     handleBorrowCard,
     handleSaveMaster,
-  } = useControlModalController({ mccb, onUpdate, onUpdatePower });
+  } = useControlModalController({ mccb, borrowedCount, onUpdate, onUpdatePower });
+  // 元の設備の札が全部戻っていても止まる理由を示す。
+  const isBlockedByDummyCard = isSendingBlocked && countBorrowedCards(mccb) === 0;
 
   const powerStatusStyle = isPowerOff
     ? POWER_STATUS_STYLES.powerOff
@@ -191,7 +195,7 @@ export default function ControlModal({
                 </button>
                 {isSendingBlocked && (
                   <p className="text-[11px] text-orange-600 font-bold leading-snug">
-                    ⚠️ 未返却の子札があるため、送電操作はできません
+                    ⚠️ 未返却の{isBlockedByDummyCard ? "ダミー札" : "子札"}があるため、送電操作はできません
                   </p>
                 )}
               </div>
@@ -211,12 +215,13 @@ export default function ControlModal({
                   card={card}
                   temporaryReturnInfo={temporarilyReturnedCardMap.get(card.id)}
                   onBorrow={(name) => handleBorrowCard(card.id, name)}
-                  onBorrowTemporaryReturn={(temporaryReturnInfo) => {
-                    onUpdateRequestTargetCard(
+                  onBorrowTemporaryReturn={async (temporaryReturnInfo) => {
+                    const isBorrowed = await onUpdateRequestTargetCard(
                       temporaryReturnInfo.requestId,
                       temporaryReturnInfo.targetId,
                       "borrow",
                     );
+                    if (!isBorrowed) return;
                     setModalMessage(
                       createStatusMessage(
                         STATUS_MESSAGE_KEYS.TEMPORARY_RETURN_CARD_BORROWED,

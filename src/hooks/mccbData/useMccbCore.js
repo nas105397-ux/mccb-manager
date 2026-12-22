@@ -90,7 +90,7 @@ export function useMccbCore({
               prev.map((item) => (item.id === id ? previousMccb : item)),
             );
           }
-          alert(error.message || "設備更新に失敗しました。");
+          throw error;
         }
       });
     },
@@ -143,7 +143,7 @@ export function useMccbCore({
               ),
             );
           }
-          alert(error.message || "停電・送電状態の更新に失敗しました。");
+          throw error;
         }
       });
     },
@@ -154,13 +154,12 @@ export function useMccbCore({
   const deleteMccb = useCallback(
     (id) => {
       if (window.confirm("完全に削除してもよろしいですか？")) {
-        setMccbList((prev) => prev.filter((item) => item.id !== id));
         runSyncTask(async () => {
           const res = await fetch(`/api/mccbs/${encodeURIComponent(id)}`, {
             method: "DELETE",
           });
-          if (!res.ok) throw new Error(`設備削除に失敗しました (${res.status})`);
-          const result = await res.json();
+          const result = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(result?.error || `設備削除に失敗しました (${res.status})`);
           if (result.deletedId) {
             setMccbList((prev) =>
               prev.filter((item) => item.id !== result.deletedId),
@@ -454,9 +453,9 @@ export function useMccbCore({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ entries: parsedEntries }),
               });
-              if (!res.ok) throw new Error(`CSV取込に失敗しました (${res.status})`);
+              const result = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(result?.error || `CSV取込に失敗しました (${res.status})`);
 
-              const result = await res.json();
               if (Array.isArray(result.mccbList)) {
                 setMccbList(result.mccbList);
               }

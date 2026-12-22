@@ -100,7 +100,7 @@ export default function ActiveRequestSection({
                   </button>
                 )}
                 <button
-                  onClick={() => onDeleteRequest(req.id)}
+                  onClick={() => onDeleteRequest(req)}
                   className={`${ACTIVE.actionButtonBase} ${ACTIVE.deleteButton}`}
                 >
                   解約・作業完了 (札解放)

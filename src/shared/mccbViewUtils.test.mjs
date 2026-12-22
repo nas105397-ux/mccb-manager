@@ -1,6 +1,6 @@
 // 発行中ダミー札の注記集計の自己チェック。`node src/shared/mccbViewUtils.test.mjs` で実行する。
 import assert from "node:assert/strict";
-import { applyMccbChanges, createActiveDummyUsageMap } from "./mccbViewUtils.js";
+import { applyMccbChanges, createActiveDummyUsageMap, createBorrowedCountMap } from "./mccbViewUtils.js";
 
 const mccbList = [
   { id: "B", name: "設備B", room: "R1" },
@@ -118,3 +118,30 @@ console.log("ok: 発行中ダミー札の注記集計");
 }
 
 console.log("ok: 設備更新の部分マージ");
+
+// 退避先ダミーの貸出札は元設備の未返却として数え、一時返却・別人への貸出・ダミー直接指定は数えない。
+{
+  const card = (isBorrowed, workerName = "") => ({ id: 1, isBorrowed, workerName });
+  const countB = (dummyCard) =>
+    createBorrowedCountMap(
+      [
+        { id: "B", name: "設備B", childCards: [card(false)] },
+        { id: "DUMMY0", name: "ダミー0", childCards: [dummyCard] },
+        { id: "DUMMY1", name: "ダミー1", childCards: [card(false)] },
+      ],
+      [
+        {
+          workerName: "甲",
+          reservedCards: {
+            B: { actualMccbId: "DUMMY0", cardNo: 1 },
+            DUMMY1: { actualMccbId: "DUMMY0", cardNo: 1, customDummyName: "設備Z" },
+          },
+        },
+      ],
+    );
+  assert.deepEqual(countB(card(true, "甲")), { B: 1, DUMMY0: 1, DUMMY1: 0 });
+  assert.equal(countB(card(false)).B, 0);
+  assert.equal(countB(card(true, "乙")).B, 0);
+}
+
+console.log("ok: ダミー札を含めた貸出枚数");

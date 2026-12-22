@@ -26,7 +26,7 @@ const isEditableElement = (element) => {
   );
 };
 
-const buildCompletionConfirmMessage = (request) => {
+export const buildCompletionConfirmMessage = (request) => {
   const borrowedCardCount = request.targets.filter(
     (target) => target.reserveInfo?.cardNo && target.isCardBorrowed,
   ).length;

@@ -1,5 +1,7 @@
 // 依頼発行時の子札割当ルールを API ルートから分離した純粋寄りのサービス。
 // 通常MCCBの空き札を優先し、不足時だけ同室 -> 他室のダミー札へ退避する。
+import { getReceiptCardLabel } from "../src/shared/receiptFormatting.js";
+
 const DUMMY_LABEL = "ダミー";
 const DUMMY_ID_FRAGMENT = "DUMMY";
 const NO_AVAILABLE_CARD_LABEL = "空きなし";
@@ -17,9 +19,6 @@ const findFirstFreeChildCardIndex = (mccb) =>
 
 const compareMccbNameNumeric = (a, b) =>
   (a.name || "").localeCompare(b.name || "", "ja", { numeric: true });
-
-const getDateCode = (date = new Date()) =>
-  `${date.getFullYear().toString().slice(-2)}${String(date.getMonth() + 1).padStart(2, "0")}${String(date.getDate()).padStart(2, "0")}`;
 
 export const cloneMccbListForMutation = (mccbList) =>
   // 割当シミュレーションがストア由来オブジェクトを直接変更しないよう深い部分も複製する。
@@ -253,6 +252,9 @@ export function createRequestAssignmentService({ store }) {
       cloneMccbListForMutation(beforeMccbList),
       actualReservations,
     );
+    // 予約を反映したコピーは空き探し専用。保存用は実際の札に今回の確保分だけを重ね、
+    // 一時返却中の札を貸出中へ戻したり、貸し直した相手の名前を上書きしたりしない。
+    let savedMccbList = beforeMccbList;
 
     const reservedCards = {};
     for (const targetId of newRequest.targetMccbIds) {
@@ -281,6 +283,12 @@ export function createRequestAssignmentService({ store }) {
           availableIdx,
           newRequest.workerName,
         );
+        savedMccbList = markCardAsBorrowed(
+          savedMccbList,
+          finalMccb,
+          availableIdx,
+          newRequest.workerName,
+        );
 
         const assignedCardNo =
           finalMccb.childCards[availableIdx]?.id ?? availableIdx + 1;
@@ -299,7 +307,7 @@ export function createRequestAssignmentService({ store }) {
     return {
       currentRequests,
       beforeMccbList,
-      currentMccbList,
+      currentMccbList: savedMccbList,
       finalRequest: { ...newRequest, reservedCards },
     };
   }
@@ -361,7 +369,6 @@ export function createRequestAssignmentService({ store }) {
   function buildRequestPreviewItems(finalRequest, assignmentMccbList) {
     // 印刷・画面プレビュー用に、元設備名と実際に貸し出す札の表示名をここで確定する。
     const mccbById = new Map(assignmentMccbList.map((mccb) => [mccb.id, mccb]));
-    const dateCode = getDateCode();
 
     return (finalRequest.targetMccbIds || [])
       .map((targetId) => {
@@ -373,11 +380,9 @@ export function createRequestAssignmentService({ store }) {
 
         if (!originalMccb && !reserveInfo) return null;
 
-        const finalMccb = actualMccb || originalMccb;
         const isOriginalDummy = isDummyMccb(originalMccb);
         const isAllocatedFromDummy =
           !!actualMccb && !!originalMccb && actualMccb.id !== originalMccb.id;
-        const cardNo = reserveInfo?.cardNo ?? 1;
 
         // ダミー直接指定は入力された用途名が実体なので、振替先の補足にもそれを使う。
         const sourceName =
@@ -389,20 +394,12 @@ export function createRequestAssignmentService({ store }) {
           name = `${originalMccb.name} (${reserveInfo.customDummyName})`;
         }
 
-        const cardLabel = isAllocatedFromDummy
-          ? `代替:${actualMccb.name} No.${cardNo}`
-          : `子札 No.${cardNo}`;
-        const generatedCardNo = finalMccb
-          ? `${dateCode}-${finalMccb.id.slice(-4)}-${cardNo}`
-          : `${dateCode}-NONE-${cardNo}`;
-
         return {
           ...(originalMccb || {}),
           id: targetId,
-          room: originalMccb?.room || finalMccb?.room || "",
+          room: originalMccb?.room || actualMccb?.room || "",
           name,
-          cardLabel,
-          generatedCardNo,
+          cardLabel: getReceiptCardLabel({ reserveInfo, isAllocatedFromDummy }),
           isDummy: isAllocatedFromDummy || isOriginalDummy,
           allocatedDummyName: actualMccb?.name || null,
           reserveInfo,

@@ -18,7 +18,11 @@ import {
   DEFAULT_CATEGORY_COLOR_KEYS,
   normalizeCategoryColors,
 } from "./src/shared/categoryColorUtils.js";
-import { applyMccbChanges, countBorrowedCards } from "./src/shared/mccbViewUtils.js";
+import {
+  applyMccbChanges,
+  countBorrowedCards,
+  createDummyCardMap,
+} from "./src/shared/mccbViewUtils.js";
 import {
   DEFAULT_KIOSK_SLEEP_SETTINGS,
   describeKioskSleepPolicy,
@@ -199,6 +203,40 @@ function releaseReservedCard(mccbList, reserveInfo, workerName) {
     return { ...mccb, childCards: updatedCards };
   });
 }
+
+/** この設備の代わりに掛けたダミー札が、まだ貸出中か */
+function hasBorrowedDummyCard(mccb) {
+  const requests = store.readCollection("requests") || [];
+  const actualMccbIds = requests
+    .map((request) => request.reservedCards?.[mccb.id]?.actualMccbId)
+    .filter(Boolean);
+  return createDummyCardMap(requests, [
+    mccb,
+    ...store.readMccbsByIds(actualMccbIds),
+  ]).has(mccb.id);
+}
+
+/** 発行中の依頼が、この設備を作業対象か貸出札として使っているか */
+function isUsedByRequest(mccbId) {
+  return (store.readCollection("requests") || []).some(
+    (request) =>
+      (request.targetMccbIds || []).some(
+        (targetId) => targetId === mccbId && !request.returnedCards?.[targetId],
+      ) ||
+      Object.values(request.reservedCards || {}).some(
+        (reserveInfo) => reserveInfo?.actualMccbId === mccbId,
+      ),
+  );
+}
+
+// 応答が届かず再送された依頼か、別の依頼と番号がぶつかったかを見分けるための比較用。
+const getRequestContentKey = (request) =>
+  JSON.stringify([
+    request.workerName,
+    request.workContent,
+    request.targetMccbIds,
+    request.dummyNames || {},
+  ]);
 
 function createIssueRequestFromDraft(draftRequest) {
   return {
@@ -611,6 +649,11 @@ app.post("/api/admin/mccb-import", (req, res) => {
     }
 
     const current = store.readAll();
+    if (current.requests.length > 0 || current.mccbList.some(hasBorrowedChildCard)) {
+      return res.status(409).json({
+        error: "発行中の依頼か貸出中の子札があるため、CSV取込はできません。すべて完了・返却してから取り込んでください。",
+      });
+    }
     const mccbList = entries.map((mccb, index) =>
       normalizeMccbForCreate(mccb, index),
     );
@@ -706,7 +749,7 @@ app.patch("/api/mccb/:id/power", (req, res) => {
       return res.status(404).json({ error: "更新対象の設備が見つかりません。" });
     }
 
-    if (!nextIsPowerOff && hasBorrowedChildCard(target)) {
+    if (!nextIsPowerOff && (hasBorrowedChildCard(target) || hasBorrowedDummyCard(target))) {
       return res.status(409).json({ error: "未返却の子札があるため送電できません。" });
     }
 
@@ -776,6 +819,12 @@ app.post("/api/mccbs", requireAdmin, (req, res) => {
 /** 設備マスタ1件の削除 */
 app.delete("/api/mccbs/:id", requireAdmin, (req, res) => {
   try {
+    if (isUsedByRequest(req.params.id) || hasBorrowedChildCard(store.readMccb(req.params.id))) {
+      return res.status(409).json({
+        error: "発行中の依頼か貸出中の子札があるため、この設備は削除できません。",
+      });
+    }
+
     const result = store.deleteMccb(req.params.id);
     if (!result) {
       return res.status(404).json({ error: "削除対象の設備が見つかりません。" });
@@ -1212,6 +1261,34 @@ app.post("/api/requests", (req, res) => {
     if (!newRequest || !Array.isArray(newRequest.targetMccbIds)) {
       return res.status(400).json({ error: "依頼データが不正です。" });
     }
+
+    const issuedRequests = store.readCollection("requests") || [];
+    const issuedRequest = issuedRequests.find((request) => request.id === newRequest.id);
+    if (issuedRequest) {
+      if (getRequestContentKey(issuedRequest) !== getRequestContentKey(newRequest)) {
+        return res.status(409).json({
+          error: `依頼番号 ${newRequest.id} は発行済みです。依頼一覧を確認してください。`,
+        });
+      }
+
+      // 発行後に応答だけ失われた再送。札を二重に確保せず、最初の発行結果を返す。
+      const issuedMccbs = store.readMccbsByIds([
+        ...issuedRequest.targetMccbIds,
+        ...Object.values(issuedRequest.reservedCards || {})
+          .map((reserveInfo) => reserveInfo?.actualMccbId)
+          .filter(Boolean),
+      ]);
+      return res.json({
+        status: "success",
+        request: issuedRequest,
+        previewItems: requestAssignmentService.buildRequestPreviewItems(issuedRequest, issuedMccbs),
+        requests: issuedRequests,
+        logs: normalizeLogs(store.readCollection("logs")),
+        changedMccbs: issuedMccbs,
+        version: store.getVersion(),
+      });
+    }
+
     const {
       currentRequests,
       beforeMccbList,
