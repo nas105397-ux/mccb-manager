@@ -432,9 +432,29 @@ function Invoke-NativeCommandWithRetry {
   throw "$Action failed with exit code $LASTEXITCODE."
 }
 
+# 行頭へ戻って同じ行を書き換える。短い名前で前の文字が残らないよう空白で埋める。
+function Write-CopyProgress {
+  param([string]$Name)
+
+  Write-Host "`r  コピー中: $($Name.PadRight(50))" -NoNewline
+}
+
+function Write-CompressProgress {
+  param([int]$Done, [int]$Total)
+
+  # ブロック文字はフォントで幅が変わるため、空白の背景色で塗る。
+  $Filled = [int][math]::Floor(30 * $Done / $Total)
+  $Percent = [math]::Floor(100 * $Done / $Total)
+  Write-Host "`r  " -NoNewline
+  Write-Host (' ' * $Filled) -NoNewline -BackgroundColor Green
+  Write-Host (' ' * (30 - $Filled)) -NoNewline -BackgroundColor DarkGray
+  Write-Host (" {0,3}%  圧縮中 {1} / {2} ファイル" -f $Percent, $Done, $Total) -NoNewline
+}
+
 function Copy-RepoItem {
   param([string]$Path)
 
+  Write-CopyProgress $Path
   $Source = Join-Path $RepoRoot $Path
   $Destination = Join-Path $StageDir $Path
   $DestinationParent = Split-Path $Destination -Parent
@@ -488,6 +508,7 @@ console.log(JSON.stringify([...seen]));
 function Copy-NodeModulePackage {
   param([string]$PackageName)
 
+  Write-CopyProgress "node_modules/$PackageName"
   $Source = Join-Path $RepoRoot "node_modules/$PackageName"
   if (-not (Test-Path $Source)) {
     throw "Runtime dependency '$PackageName' was not found in node_modules. Run npm ci and try again."
@@ -539,7 +560,10 @@ function Compress-StagedPackage {
   try {
     $BasePath = [System.IO.Path]::GetFullPath($StageDir).TrimEnd('\', '/')
 
-    Get-ChildItem -LiteralPath $StageDir -Recurse -File -Force | ForEach-Object {
+    $Files = @(Get-ChildItem -LiteralPath $StageDir -Recurse -File -Force)
+    $Done = 0
+    $Files | ForEach-Object {
+      if ($Done % 10 -eq 0) { Write-CompressProgress $Done $Files.Count }
       $FullPath = [System.IO.Path]::GetFullPath($_.FullName)
       $RelativePath = $FullPath.Substring($BasePath.Length).TrimStart('\', '/')
       $EntryName = $RelativePath -replace '\\', '/'
@@ -550,10 +574,13 @@ function Compress-StagedPackage {
         $EntryName,
         [System.IO.Compression.CompressionLevel]::Optimal
       ) | Out-Null
+      $Done++
     }
+    Write-CompressProgress $Done $Files.Count
   }
   finally {
     $Zip.Dispose()
+    Write-Host ""
   }
 }
 
@@ -569,8 +596,11 @@ try {
       Write-Step "1/4" "ビルド"
       if (-not (Test-Path (Join-Path $RepoRoot 'node_modules'))) {
         npm ci
+        Assert-NativeCommandSucceeded 'npm ci'
       }
       npm run build
+      # 失敗したまま進むと、前回の dist を古いまま配ってしまう。
+      Assert-NativeCommandSucceeded 'npm run build'
     }
 
     if (-not (Test-Path (Join-Path $RepoRoot 'dist'))) {
