@@ -5,6 +5,7 @@ import PrintPreviewForm from "./PrintPreviewForm";
 import StatusMessageRail from "./StatusMessageRail";
 import { useRequestFormController } from "../hooks/useRequestFormController";
 import { usePrintPreviewController } from "../hooks/usePrintPreviewController";
+import { useResizeObserverEffect } from "../hooks/useResizeObserverEffect";
 import { VariableSizeList as List } from "react-window";
 import { REQUEST_PRINT_MODES } from "../shared/printSettings";
 import {
@@ -24,10 +25,10 @@ const INPUT_SEARCH_CLASS =
   "border p-2 rounded text-xs w-full focus:outline-none mb-2 focus:border-blue-500";
 /** 設備行：選択中クラス */
 const ROW_SELECTED_CLASS =
-  "p-2 rounded border bg-blue-50/30 border-blue-200 text-blue-900";
+  "rounded border bg-blue-50/30 border-blue-200 text-blue-900";
 /** 設備行：通常クラス */
 const ROW_DEFAULT_CLASS =
-  "p-2 rounded border bg-white border-gray-200 text-gray-700 hover:bg-gray-50";
+  "rounded border bg-white border-gray-200 text-gray-700 hover:bg-gray-50";
 /** グループボタン共通ベース */
 const BTN_GROUP_BASE =
   "px-2.5 py-2 rounded text-[11px] font-black border cursor-pointer text-left";
@@ -37,10 +38,16 @@ const SHORTCUT_PANEL_CLASS =
 const SHORTCUT_BUTTONS_CLASS = "flex flex-wrap gap-1.5 min-[1900px]:flex-col";
 
 // 仮想リストの行高さ/ギャップ（px）
-const ROW_HEIGHT_COLLAPSED = 40;
-const ROW_HEIGHT_SELECTED = 40;
-const ROW_HEIGHT_SELECTED_DUMMY = 87;
+const ROW_HEIGHT_COLLAPSED = 35;
+const ROW_HEIGHT_SELECTED = 35;
+const ROW_HEIGHT_SELECTED_DUMMY = 84;
 const ROW_GAP = 1; // 行間の余白（上下）
+const LIST_MIN_HEIGHT = 320;
+// 一覧以外（ヘッダー・入力欄・発行ボタン）が使う高さ。残りを一覧に割り当てる。
+const LIST_RESERVED_HEIGHT = 610;
+
+const getListHeight = () =>
+  Math.max(LIST_MIN_HEIGHT, window.innerHeight - LIST_RESERVED_HEIGHT);
 
 // ==========================================
 // RequestMccbRow: 1行単位の軽量コンポーネント（独立隔離）
@@ -68,7 +75,7 @@ const RequestMccbRow = React.memo(
         }
         className={isSelected ? ROW_SELECTED_CLASS : ROW_DEFAULT_CLASS}
       >
-        <label className="flex items-center gap-2 cursor-pointer text-xs font-bold select-none">
+        <label className="flex items-center gap-2 px-2 py-1 cursor-pointer text-xs font-bold select-none">
           <input
             type="checkbox"
             checked={isSelected}
@@ -92,7 +99,7 @@ const RequestMccbRow = React.memo(
         </label>
 
         {isSelected && isDummy && (
-          <div className="mt-1.5 pl-6">
+          <div className="mt-1.5 pl-8 pr-2">
             <DummyNameInput
               key={mccb.id}
               mccbId={mccb.id}
@@ -180,6 +187,14 @@ export default function RequestFormPanel({
     dummyNames,
     previewRefreshNonce,
   });
+
+  const [listHeight, setListHeight] = useState(getListHeight);
+  useResizeObserverEffect([], () => setListHeight(getListHeight()));
+  const [openGroupId, setOpenGroupId] = useState(null);
+  const mccbById = useMemo(
+    () => new Map(mccbList.map((mccb) => [mccb.id, mccb])),
+    [mccbList],
+  );
 
   const listRef = useRef(null);
   const previousSelectedSetRef = useRef(selectedMccbIdSet);
@@ -333,23 +348,81 @@ export default function RequestFormPanel({
                 <div className={SHORTCUT_BUTTONS_CLASS}>
                   {deviceGroups.map((group) => {
                     const groupIds = group.mccbIds || [];
+                    const selectedCount = groupIds.filter((id) =>
+                      selectedMccbIdSet.has(id),
+                    ).length;
                     const isActive =
-                      groupIds.length > 0 &&
-                      groupIds.every((id) => selectedMccbIdSet.has(id));
+                      groupIds.length > 0 && selectedCount === groupIds.length;
+                    const isOpen = openGroupId === group.id;
                     return (
-                      <button
-                        key={group.id}
-                        type="button"
-                        onClick={() => handleSelectGroup(groupIds)}
-                        className={`${BTN_GROUP_BASE} ${
-                          isActive
-                            ? "bg-blue-600 border-blue-700 text-white"
-                            : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50"
-                        }`}
-                      >
-                        {isActive ? "✓ " : "➕ "}
-                        {group.name}
-                      </button>
+                      <div key={group.id} className={isOpen ? "w-full" : ""}>
+                        <div className="flex">
+                          <button
+                            type="button"
+                            onClick={() => handleSelectGroup(groupIds)}
+                            className={`${BTN_GROUP_BASE} flex-1 rounded-r-none ${
+                              isActive
+                                ? "bg-blue-600 border-blue-700 text-white"
+                                : selectedCount > 0
+                                  ? "bg-blue-50 border-blue-300 text-blue-800 hover:bg-blue-100"
+                                  : "bg-white border-gray-300 text-gray-600 hover:bg-gray-50"
+                            }`}
+                          >
+                            {isActive ? "✓ " : "➕ "}
+                            {group.name}
+                            {selectedCount > 0 && ` (${selectedCount}/${groupIds.length})`}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOpenGroupId(isOpen ? null : group.id)}
+                            aria-expanded={isOpen}
+                            aria-label={`${group.name}の詳細`}
+                            className={`${BTN_GROUP_BASE} shrink-0 rounded-l-none border-l-0 bg-white border-gray-300 text-gray-600 hover:bg-gray-50`}
+                          >
+                            詳細 {isOpen ? "▲" : "▼"}
+                          </button>
+                        </div>
+                        {isOpen && (
+                          <div className="mt-1 border border-gray-200 rounded bg-gray-50 p-1 text-left">
+                            {groupIds.length === 0 && (
+                              <p className="p-2 text-xs text-gray-500">
+                                設備が登録されていません。
+                              </p>
+                            )}
+                            {groupIds.map((id) => {
+                              const mccb = mccbById.get(id);
+                              if (!mccb) return null;
+                              const isSelected = selectedMccbIdSet.has(id);
+                              return (
+                                <label
+                                  key={id}
+                                  className="flex items-center gap-2 px-1.5 py-2 rounded text-xs font-bold text-gray-700 hover:bg-white cursor-pointer select-none"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={() =>
+                                      handleToggleMccb(
+                                        id,
+                                        isSelected
+                                          ? ""
+                                          : activeDummyUsageMap.get(id)?.sharableName,
+                                      )
+                                    }
+                                    className="shrink-0 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                  />
+                                  <span className="min-w-0 break-words">
+                                    {mccb.name}
+                                    <span className="block text-[10px] font-normal text-gray-500">
+                                      {mccb.room}
+                                    </span>
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
@@ -371,10 +444,10 @@ export default function RequestFormPanel({
             className={INPUT_SEARCH_CLASS}
           />
 
-          <div className="max-h-56 overflow-y-auto border rounded-lg p-2 bg-gray-50 text-left">
+          <div className="border rounded-lg p-2 bg-gray-50 text-left">
             <List
               ref={listRef}
-              height={224}
+              height={listHeight}
               itemCount={filteredMccbList.length}
               itemKey={(index) => filteredMccbList[index]?.id || index}
               itemSize={(index) => {
